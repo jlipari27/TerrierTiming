@@ -399,7 +399,7 @@ export function act(state, action, now = Date.now()) {
     next.completed = true; return next;
   }
   if (action.type === 'SET_PREF') {
-    if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer', 'captureComplete'].includes(action.key)) throw new Error('Unknown setting.');
+    if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer', 'captureComplete', 'autoAssign'].includes(action.key)) throw new Error('Unknown setting.');
     next.prefs = {...(next.prefs || {}), [action.key]: !!action.value}; return next;
   }
   const group = getGroup(next, action.groupId);
@@ -718,7 +718,7 @@ export function act(state, action, now = Date.now()) {
     case 'FINISH':
       if (!has(rep.starts, action.athleteId)) throw new Error('Start this athlete first, or enter a time manually.');
       if (has(rep.finishes, action.athleteId) || rep.skipped.includes(action.athleteId)) throw new Error('This athlete already has a result.');
-      rep.finishes[action.athleteId] = {ms: Math.max(0, now - rep.starts[action.athleteId]), at: now, manual: false};
+      rep.finishes[action.athleteId] = {ms: Math.max(0, now - rep.starts[action.athleteId]), at: now, manual: false, cap: true};
       settle(group, now);
       break;
     case 'QUICK_FINISH': {
@@ -727,7 +727,7 @@ export function act(state, action, now = Date.now()) {
       if (closeOnFull && capturesComplete(group, rep)) throw new Error('Every runner already has a captured finish.');
       let id = `capture-${now}-${rep.unassigned.length}`;
       while (rep.unassigned.some(c => c.id === id)) id += '-new';
-      rep.unassigned.push({id, at: now});
+      rep.unassigned.push({id, at: now}); rep.hadCaptures = true;
       // Last runner captured: the rep is over, so start rest just like a normal finish would.
       if (closeOnFull && capturesComplete(group, rep) && !isFinal(group) && group.recoveryMode === 'auto' && !group.recovery) group.recovery = newRecovery(group, now, false);
       break;
@@ -766,7 +766,7 @@ export function act(state, action, now = Date.now()) {
       } else if (action.type === 'FINISH_PACK') {
         const running = members.filter(live);
         if (!running.length) throw new Error('Nobody in this pack is running.');
-        for (const id of running) rep.finishes[id] = {ms: Math.max(0, now - rep.starts[id]), at: now, manual: false};
+        for (const id of running) rep.finishes[id] = {ms: Math.max(0, now - rep.starts[id]), at: now, manual: false, cap: true};
         settle(group, now);
       } else {
         const limit = splitCapacity(getStep(group));
@@ -780,7 +780,7 @@ export function act(state, action, now = Date.now()) {
     case 'STOP_ALL': { // finish everyone still running, right now
       const running = group.athletes.filter(a => has(rep.starts, a.id) && !has(rep.finishes, a.id) && !rep.skipped.includes(a.id)).map(a => a.id);
       if (!running.length) throw new Error('Nobody is running.');
-      for (const id of running) rep.finishes[id] = {ms: Math.max(0, now - rep.starts[id]), at: now, manual: false};
+      for (const id of running) rep.finishes[id] = {ms: Math.max(0, now - rep.starts[id]), at: now, manual: false, cap: true};
       settle(group, now);
       break;
     }
