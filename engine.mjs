@@ -301,6 +301,21 @@ function reanchorPacks(group, oldItems, exclude = null) {
   });
 }
 
+/** Add a runner to a group. startMode: 'none' (waiting), 'now' (starts now), 'group' (uses the clock already running for this rep). */
+function addAthleteTo(group, name, now, {startMode = 'none', packId = null} = {}) {
+  if (group.athletes.length >= 50) throw new Error('Use up to 50 runners per group.');
+  const used = group.athletes.map(a => Number(a.id.split('-athlete-')[1]) || 0);
+  const id = `${group.id}-athlete-${Math.max(0, ...used) + 1}`;
+  group.athletes.push({id, name, pack: (group.packs || []).some(p => p.id === packId) ? packId : null, mods: {}, goals: {}});
+  for (const r of group.records) if (r.index < group.repIndex || r.closed) {r.skipped.push(id); r.modSkipped.push(id);}
+  const rep = currentRep(group);
+  if (startMode !== 'none' && !group.completed && !rep.closed) {
+    const starts = Object.values(rep.starts);
+    rep.starts[id] = startMode === 'group' && starts.length ? Math.min(...starts) : now;
+  }
+  return id;
+}
+
 export function getGroup(state, id = state.activeGroupId) {
   const group = state.groups.find(g => g.id === id);
   if (!group) throw new Error('Group not found.');
@@ -377,7 +392,7 @@ export function act(state, action, now = Date.now()) {
     next.completed = true; return next;
   }
   if (action.type === 'SET_PREF') {
-    if (!['finishedToBottom', 'showGoals'].includes(action.key)) throw new Error('Unknown setting.');
+    if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer'].includes(action.key)) throw new Error('Unknown setting.');
     next.prefs = {...(next.prefs || {}), [action.key]: !!action.value}; return next;
   }
   const group = getGroup(next, action.groupId);
@@ -406,11 +421,25 @@ export function act(state, action, now = Date.now()) {
   if (action.type === 'ADD_ATHLETE') {
     const name = String(action.name || '').trim();
     if (!name) throw new Error('Enter a name.');
-    if (group.athletes.length >= 50) throw new Error('Use up to 50 runners per group.');
-    const used = group.athletes.map(a => Number(a.id.split('-athlete-')[1]) || 0);
-    const id = `${group.id}-athlete-${Math.max(0, ...used) + 1}`;
-    group.athletes.push({id, name, pack: null, mods: {}, goals: {}});
-    for (const r of group.records) if (r.index < group.repIndex || r.closed) {r.skipped.push(id); r.modSkipped.push(id);}
+    addAthleteTo(group, name, now, {startMode: action.startMode, packId: action.packId});
+    if (!group.completed && !rep.closed && action.startMode && action.startMode !== 'none' && touched(rep)) settle(group, now, true);
+    return next;
+  }
+  if (action.type === 'MOVE_TO_GROUP') {
+    const target = next.groups.find(g => g.id === action.toGroupId);
+    const a = group.athletes.find(x => x.id === action.athleteId);
+    if (!a) throw new Error('Athlete not found.');
+    if (!target || target === group) throw new Error('Choose a different group.');
+    if (group.athletes.length <= 1) throw new Error('A group needs at least one runner.');
+    const oldItems = layoutItems(group);
+    group.athletes = group.athletes.filter(x => x.id !== a.id);
+    reanchorPacks(group, oldItems, a.id);
+    for (const r of group.records) {
+      delete r.starts[a.id]; delete r.finishes[a.id]; delete r.splits?.[a.id];
+      r.skipped = r.skipped.filter(id => id !== a.id); r.modSkipped = (r.modSkipped || []).filter(id => id !== a.id);
+    }
+    if (!group.completed && !rep.closed && touched(rep)) settle(group, now, true);
+    addAthleteTo(target, a.name, now, {startMode: action.startMode});
     return next;
   }
   if (action.type === 'MOVE_ATHLETE') {
@@ -578,8 +607,32 @@ export function act(state, action, now = Date.now()) {
     if (has(target.finishes, action.athleteId) || target.skipped.includes(action.athleteId)) throw new Error('This athlete already has a result.');
     if (capture.at < target.starts[action.athleteId]) throw new Error('This finish was captured before the athlete started.');
     target.finishes[action.athleteId] = {ms: capture.at - target.starts[action.athleteId], at: capture.at, manual: false};
+    if (!action.keep) target.unassigned = target.unassigned.filter(c => c.id !== action.captureId); // keep: a tie, more runners can share this time
+    if (target === rep && !group.completed && !target.closed) settle(group, now);
+    return next;
+  }
+  if (action.type === 'ASSIGN_FINISH_MANY') {
+    const target = action.repIndex == null ? rep : group.records.find(r => r.index === action.repIndex);
+    if (!target) throw new Error('Rep not found.');
+    const capture = target.unassigned.find(c => c.id === action.captureId);
+    if (!capture) throw new Error('Finish capture not found.');
+    const ids = [...new Set(action.athleteIds || [])];
+    if (!ids.length) throw new Error('Choose at least one runner.');
+    for (const id of ids) {
+      if (!group.athletes.some(a => a.id === id)) throw new Error('Athlete not found.');
+      if (!has(target.starts, id)) throw new Error('A chosen runner has not started.');
+      if (has(target.finishes, id) || target.skipped.includes(id)) throw new Error('A chosen runner already has a result.');
+      if (capture.at < target.starts[id]) throw new Error('This finish was captured before a chosen runner started.');
+    }
+    for (const id of ids) target.finishes[id] = {ms: capture.at - target.starts[id], at: capture.at, manual: false};
     target.unassigned = target.unassigned.filter(c => c.id !== action.captureId);
     if (target === rep && !group.completed && !target.closed) settle(group, now);
+    return next;
+  }
+  if (action.type === 'DROP_CAPTURE') { // used by tie mode: the time has been given to everyone it should go to
+    const target = action.repIndex == null ? rep : group.records.find(r => r.index === action.repIndex);
+    if (!target) throw new Error('Rep not found.');
+    target.unassigned = target.unassigned.filter(c => c.id !== action.captureId);
     return next;
   }
   if (action.type === 'REMOVE_CAPTURE') {
@@ -665,6 +718,13 @@ export function act(state, action, now = Date.now()) {
         if (!running.length) throw new Error('Nobody in this pack is available for a split.');
         for (const id of running) (rep.splits[id] ||= []).push({ms: Math.max(0, now - rep.starts[id]), at: now});
       }
+      break;
+    }
+    case 'STOP_ALL': { // finish everyone still running, right now
+      const running = group.athletes.filter(a => has(rep.starts, a.id) && !has(rep.finishes, a.id) && !rep.skipped.includes(a.id)).map(a => a.id);
+      if (!running.length) throw new Error('Nobody is running.');
+      for (const id of running) rep.finishes[id] = {ms: Math.max(0, now - rep.starts[id]), at: now, manual: false};
+      settle(group, now);
       break;
     }
     case 'RESET_REP': {

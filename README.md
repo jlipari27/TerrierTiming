@@ -38,3 +38,10 @@ Practice format (same text whether pasted or read from a sheet tab named `Plan M
 Pack lines (`Pack Front: Johnny, Lorenzo`) go under the group name and preload timing packs.
 Goals are one per distinct distance in order of first appearance. Changes: `2000 to 1600`, `skip 300`, `skip rep 3`.
 `TerrierTiming-AppsScript.gs` is pasted into the existing Apps Script project; the app connects with a setup code `TT1|<web app url>|<team code>` that coaches paste once per phone. Never commit the url or code.
+
+## v6 additions
+- **Feedback:** vibration (Android) / tap haptic (iPhone Safari 17.4+ and Home Screen apps), optional click sound, screen stays awake while timing. All three are switches under the runner-list settings button.
+- **Timer:** a Stop button (finish everyone still running, stop rest, reset rep), a `3/7` count on Capture finish, and a timer that shrinks when you scroll so names stay visible (or always, by setting).
+- **Assigning times:** pick from the list, give one time to several runners ("Several"), or "Tap in order" (with a Tie switch).
+- **Runners:** Add runner button under the list (mid-rep, with the group clock if you like), swipe a runner left to choose a pack, and move a runner to another group from the runner menu.
+- **Offline:** `sw.js` caches the app after the first load on the https site. With no signal the app opens and times as normal; results queue and send when signal returns. Upload `sw.js` with the other files. When a new version is published, an "Update ready. Tap to reload." bar appears.

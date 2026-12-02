@@ -473,3 +473,42 @@ td.goal-cell { color: #6b7891; font-size: 13px; white-space: nowrap; font-varian
 .athlete-name .split-line { flex-wrap: nowrap; gap: 4px; margin-top: 3px; overflow: hidden; align-items: center; }
 .split-time.latest { background: #dfe8ff; color: #1644c8; font-weight: 750; }
 .split-live { background: #fff; }
+
+/* ===== v6: stop, count, compact timer, assign, swipe-pack, add runner, update bar ===== */
+.timer-reset { min-height: 36px; padding: 4px 13px; background: #8f2431; border-color: #c24655; color: #fff; font-size: 13px; font-weight: 700; }
+.cap-count { display: inline-block; margin-left: 7px; padding: 1px 8px; border-radius: 999px; background: #ffffff33; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cap-count.pulse { animation: cappulse .5s ease-out; }
+@keyframes cappulse { 0% { transform: scale(1); } 35% { transform: scale(1.4); background: #fff; color: #c01627; } 100% { transform: scale(1); } }
+.timer-actions .btn.capture { flex-wrap: nowrap; }
+
+.timer-sticky.compact .timing-card { transition: none; }
+.timer-sticky.compact .timer-top { position: absolute; top: 5px; right: 8px; padding: 0; z-index: 2; }
+.timer-sticky.compact .timer-step-title, .timer-sticky.compact .phase-pill, .timer-sticky.compact .timer-context, .timer-sticky.compact .timer-foot { display: none; }
+.timer-sticky.compact .timer-reset { min-height: 28px; padding: 2px 9px; font-size: 12px; }
+.timer-sticky.compact .timer-center { padding: 6px 14px 2px; text-align: left; }
+.timer-sticky.compact .big-timer { font-size: 30px; letter-spacing: -1px; line-height: 1.1; }
+.timer-sticky.compact .timer-actions { padding: 4px 10px 9px; }
+
+.swipe-pack { position: absolute; right: 0; top: 0; bottom: 0; width: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: #2254de; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.athlete-swipe.open-left .athlete-row { transform: translateX(-88px); }
+
+.add-runner-bar { padding: 10px 0 4px; display: flex; }
+.add-runner-bar .btn { flex: 1; min-height: 48px; }
+
+.unassigned.live { border-radius: 10px; margin: 0 0 8px; border: 1px solid #ede5d7; }
+.assign-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.assign-head h3 { margin: 0; }
+.assign-head .btn { min-height: 44px; }
+.unassigned details summary { margin-top: 8px; color: #876020; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.capture-row .several-btn { min-height: 40px; padding: 4px 10px; font-size: 13px; }
+
+.order-time { text-align: center; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.order-sub { text-align: center; color: var(--muted); font-size: 13px; margin: 2px 0 12px; }
+.order-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+.order-chip { min-height: 56px; font-size: 16px; font-weight: 650; }
+.order-done { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.order-tie { padding-bottom: 8px; }
+.check-list { max-height: 50vh; overflow: auto; }
+.check-list .check-line { min-height: 44px; }
+
+#update-bar { position: fixed; z-index: 220; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top)); padding: 11px 18px; border: 0; border-radius: 999px; background: #2254de; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px #0b1c4a55; cursor: pointer; }
