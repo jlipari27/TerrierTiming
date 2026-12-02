@@ -32,6 +32,13 @@ function syncPlannedSkips(group, rep) {
     else if (!wants && planned) {rep.skipped = rep.skipped.filter(id => id !== athlete.id); rep.modSkipped = rep.modSkipped.filter(id => id !== athlete.id);}
   }
 }
+/** Every runner taking part has a start, and every one of them has a captured finish (assigned or waiting to be assigned). */
+export const capturesComplete = (group, rep) => {
+  const part = group.athletes.filter(a => !rep.skipped.includes(a.id));
+  if (!part.length || rep.closed || group.completed) return false;
+  if (!part.every(a => has(rep.starts, a.id))) return false;
+  return part.filter(a => has(rep.finishes, a.id)).length + rep.unassigned.length >= part.length;
+};
 const completeRep = (group, rep) => group.athletes.every(a => has(rep.finishes, a.id) || rep.skipped.includes(a.id));
 const number = (value, fallback, min = 0, max = 86400) => {
   const result = value == null ? fallback : Number(value);
@@ -392,7 +399,7 @@ export function act(state, action, now = Date.now()) {
     next.completed = true; return next;
   }
   if (action.type === 'SET_PREF') {
-    if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer'].includes(action.key)) throw new Error('Unknown setting.');
+    if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer', 'captureComplete'].includes(action.key)) throw new Error('Unknown setting.');
     next.prefs = {...(next.prefs || {}), [action.key]: !!action.value}; return next;
   }
   const group = getGroup(next, action.groupId);
@@ -670,9 +677,13 @@ export function act(state, action, now = Date.now()) {
       break;
     case 'QUICK_FINISH': {
       if (!Object.keys(rep.starts).length) throw new Error('Start the rep before capturing a finish.');
+      const closeOnFull = next.prefs?.captureComplete !== false;
+      if (closeOnFull && capturesComplete(group, rep)) throw new Error('Every runner already has a captured finish.');
       let id = `capture-${now}-${rep.unassigned.length}`;
       while (rep.unassigned.some(c => c.id === id)) id += '-new';
       rep.unassigned.push({id, at: now});
+      // Last runner captured: the rep is over, so start rest just like a normal finish would.
+      if (closeOnFull && capturesComplete(group, rep) && !isFinal(group) && group.recoveryMode === 'auto' && !group.recovery) group.recovery = newRecovery(group, now, false);
       break;
     }
     case 'SPLIT':

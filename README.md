@@ -45,3 +45,4 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 - **Assigning times:** pick from the list, give one time to several runners ("Several"), or "Tap in order" (with a Tie switch).
 - **Runners:** Add runner button under the list (mid-rep, with the group clock if you like), swipe a runner left to choose a pack, and move a runner to another group from the runner menu.
 - **Offline:** `sw.js` caches the app after the first load on the https site. With no signal the app opens and times as normal; results queue and send when signal returns. Upload `sw.js` with the other files. When a new version is published, an "Update ready. Tap to reload." bar appears.
+- **Stop at the last capture** (setting, on by default): when every runner has a captured finish, the rep ends, rest starts, and Capture finish turns off. Assign the times afterwards; rest is not restarted.
