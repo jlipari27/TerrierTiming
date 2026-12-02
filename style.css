@@ -512,3 +512,9 @@ td.goal-cell { color: #6b7891; font-size: 13px; white-space: nowrap; font-varian
 .check-list .check-line { min-height: 44px; }
 
 #update-bar { position: fixed; z-index: 220; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top)); padding: 11px 18px; border: 0; border-radius: 999px; background: #2254de; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px #0b1c4a55; cursor: pointer; }
+
+/* v6.1: real (clear) switch over key buttons so iPhone gives a tick */
+.btn { position: relative; }
+.btn > .hap { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 3; -webkit-appearance: auto; appearance: auto; }
+.switch { position: relative; }
+.switch > .hap { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); margin: 0; opacity: 0; }
