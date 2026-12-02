@@ -518,3 +518,25 @@ td.goal-cell { color: #6b7891; font-size: 13px; white-space: nowrap; font-varian
 .btn > .hap { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 3; -webkit-appearance: auto; appearance: auto; }
 .switch { position: relative; }
 .switch > .hap { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); margin: 0; opacity: 0; }
+
+/* ===== v6.4: editable times, review row, end workout ===== */
+.order-time-btn { display: block; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: center; cursor: pointer; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.order-time-btn small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.order-edit { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 2px 0 8px; flex-wrap: wrap; }
+.order-edit input { max-width: 150px; text-align: center; font-size: 24px; }
+.time-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0 0 12px; }
+.time-chip { min-height: 38px; padding: 4px 11px; border-radius: 999px; border: 1.5px solid #cfd8ec; background: #fff; font: inherit; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; color: #10244d; cursor: pointer; }
+.time-chip.got { background: #e7f6ec; border-color: #9bd3ad; }
+.time-chip.sel { border-color: #2254de; box-shadow: 0 0 0 2px #2254de33; background: #e8eeff; }
+.time-chip.sel.got { background: #dff1e6; }
+.time-chip b { font-size: 12px; margin-left: 5px; color: #1d7a3d; }
+.order-chip { position: relative; }
+.order-chip.mine { background: #2e8f4f; border-color: #2e8f4f; color: #fff; }
+.order-chip.other { background: #f3f5fa; color: #55637f; }
+.order-chip i { font-style: normal; margin-left: 6px; }
+.order-chip small { display: block; font-size: 11px; font-weight: 600; margin-left: 6px; }
+.unassigned.review { background: #eef7f0; border-color: #cfe6d6; }
+.end-zone { margin-top: 18px; padding-top: 12px; border-top: 1px solid #e3e8f3; }
+button > .hap { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 3; }
+.time-chip, .order-time-btn { position: relative; }
+.btn.primary.danger { background: #c0182b; border-color: #c0182b; color: #fff; }

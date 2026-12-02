@@ -613,7 +613,7 @@ export function act(state, action, now = Date.now()) {
     if (!has(target.starts, action.athleteId)) throw new Error('This athlete has not started.');
     if (has(target.finishes, action.athleteId) || target.skipped.includes(action.athleteId)) throw new Error('This athlete already has a result.');
     if (capture.at < target.starts[action.athleteId]) throw new Error('This finish was captured before the athlete started.');
-    target.finishes[action.athleteId] = {ms: capture.at - target.starts[action.athleteId], at: capture.at, manual: false};
+    target.finishes[action.athleteId] = {ms: capture.at - target.starts[action.athleteId], at: capture.at, manual: false, cap: true};
     if (!action.keep) target.unassigned = target.unassigned.filter(c => c.id !== action.captureId); // keep: a tie, more runners can share this time
     if (target === rep && !group.completed && !target.closed) settle(group, now);
     return next;
@@ -631,9 +631,55 @@ export function act(state, action, now = Date.now()) {
       if (has(target.finishes, id) || target.skipped.includes(id)) throw new Error('A chosen runner already has a result.');
       if (capture.at < target.starts[id]) throw new Error('This finish was captured before a chosen runner started.');
     }
-    for (const id of ids) target.finishes[id] = {ms: capture.at - target.starts[id], at: capture.at, manual: false};
+    for (const id of ids) target.finishes[id] = {ms: capture.at - target.starts[id], at: capture.at, manual: false, cap: true};
     target.unassigned = target.unassigned.filter(c => c.id !== action.captureId);
     if (target === rep && !group.completed && !target.closed) settle(group, now);
+    return next;
+  }
+  if (action.type === 'TIME_ASSIGN' || action.type === 'TIME_UNASSIGN' || action.type === 'TIME_EDIT') {
+    // Captured finish times stay editable: a time can be given to, or taken from, any runner, and its value can be nudged.
+    const target = action.repIndex == null ? rep : group.records.find(r => r.index === action.repIndex);
+    if (!target) throw new Error('Rep not found.');
+    const holders = at => group.athletes.filter(a => target.finishes[a.id]?.cap && target.finishes[a.id].at === at);
+    const keepTime = at => {
+      if (holders(at).length || target.unassigned.some(c => c.at === at)) return;
+      let id = `capture-${at}-r`; while (target.unassigned.some(c => c.id === id)) id += 'x';
+      target.unassigned.push({id, at});
+    };
+    if (action.type === 'TIME_EDIT') {
+      const from = Number(action.from), to = Math.round(Number(action.to));
+      if (!Number.isFinite(from) || !Number.isFinite(to) || to <= 0) throw new Error('Enter a valid time.');
+      const held = holders(from);
+      if (!held.length && !target.unassigned.some(c => c.at === from)) throw new Error('That captured time was not found.');
+      for (const a of held) if (to < target.starts[a.id]) throw new Error('That is earlier than when a runner started.');
+      for (const c of target.unassigned) if (c.at === from) c.at = to;
+      for (const a of held) target.finishes[a.id] = {...target.finishes[a.id], at: to, ms: to - target.starts[a.id]};
+      target.unassigned = target.unassigned.filter((c, i, all) => all.findIndex(x => x.at === c.at) === i);
+      return next;
+    }
+    if (!group.athletes.some(a => a.id === action.athleteId)) throw new Error('Athlete not found.');
+    const f = target.finishes[action.athleteId];
+    if (action.type === 'TIME_UNASSIGN') {
+      if (!f?.cap) throw new Error('This runner has no captured time to remove.');
+      delete target.finishes[action.athleteId]; keepTime(f.at);
+      return next;
+    }
+    const at = Number(action.at);
+    if (!has(target.starts, action.athleteId)) throw new Error('This athlete has not started.');
+    if (target.skipped.includes(action.athleteId)) throw new Error('This athlete did not run.');
+    if (f && !f.cap) throw new Error('This runner already has a live or typed time. Change it from the runner.');
+    if (at < target.starts[action.athleteId]) throw new Error('This finish was captured before the athlete started.');
+    if (!holders(at).length && !target.unassigned.some(c => c.at === at)) throw new Error('That is not one of the captured finishes.');
+    target.finishes[action.athleteId] = {ms: at - target.starts[action.athleteId], at, manual: false, cap: true};
+    target.unassigned = target.unassigned.filter(c => c.at !== at);
+    if (f && f.at !== at) keepTime(f.at);
+    if (target === rep && !group.completed && !target.closed) settle(group, now);
+    return next;
+  }
+  if (action.type === 'END_WORKOUT') {
+    if (group.completed) throw new Error('This workout is already finished.');
+    if (touched(rep)) {rep.closed = true; rep.closedAt = now;}
+    group.recovery = null; group.completed = true;
     return next;
   }
   if (action.type === 'DROP_CAPTURE') { // used by tie mode: the time has been given to everyone it should go to
