@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Haptic test</title>
+<style>body{font:16px -apple-system,system-ui,sans-serif;margin:0;padding:16px;background:#f3f5fa;color:#10244d}h1{font-size:20px;margin:0 0 4px}p{margin:6px 0 12px;color:#55637f;font-size:14px}
+.t{display:flex;align-items:center;gap:10px;margin:10px 0}.t button{flex:1;min-height:56px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#2254de;color:#fff}.t span{width:26px;font-weight:800;font-size:20px;color:#2254de}
+.ctl{background:#fff;border-radius:12px;padding:12px;margin:10px 0}.vis{display:inline-block;vertical-align:middle}#info{font-size:12px;color:#55637f;white-space:pre-wrap}
+.off{position:fixed;left:-200px;top:-200px;opacity:0}</style></head><body>
+<h1>Haptic test</h1><p>Tap each button, one at a time. Note which letters you FEEL a tick for, then tell me the letters.</p>
+<div id="info"></div>
+
+<div class="ctl"><b>Control:</b> tap this real switch yourself. <label class="vis"><input type="checkbox" switch id="ctl"> tap me</label></div>
+
+<div class="t"><span>A</span><button id="a">Hidden switch, label click</button></div>
+<div class="t"><span>B</span><button id="b">Visible switch, label click</button></div>
+<div class="t"><span>C</span><button id="c">Switch input.click()</button></div>
+<div class="t"><span>D</span><button id="d">Toggle .checked only</button></div>
+<div class="t"><span>E</span><button id="e">Label click via MouseEvent</button></div>
+<div class="t"><span>F</span><button id="f">navigator.vibrate</button></div>
+<div class="t"><span>G</span><button id="g">Fires on touchstart (earlier)</button></div>
+<div class="t"><span>H</span><button id="h">Three ticks in a row</button></div>
+<div class="t"><span>I</span><button id="i">New switch each tap</button></div>
+
+<div class="vis" id="vb" style="margin:6px 0"><label id="vlab" class="vis"><input type="checkbox" switch id="vin"> visible test switch used by B</label></div>
+<div class="off" aria-hidden="true"><label id="olab"><input type="checkbox" switch id="oin" tabindex="-1"></label></div>
+<div class="off" aria-hidden="true"><label id="elab" for="ein"></label><input type="checkbox" switch id="ein" tabindex="-1"></div>
+<script>
+const $=id=>document.getElementById(id);
+$('info').textContent='iOS/Safari: '+navigator.userAgent+'\nnavigator.vibrate: '+(typeof navigator.vibrate)+'\nstandalone: '+(navigator.standalone===true);
+$('a').onclick=()=>$('olab').click();
+$('b').onclick=()=>$('vlab').click();
+$('c').onclick=()=>$('oin').click();
+$('d').onclick=()=>{$('oin').checked=!$('oin').checked;};
+$('e').onclick=()=>$('elab').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+$('f').onclick=()=>{try{navigator.vibrate&&navigator.vibrate(40);}catch(e){}};
+$('g').addEventListener('touchstart',()=>$('olab').click(),{passive:true});
+$('h').onclick=()=>{$('olab').click();setTimeout(()=>$('olab').click(),90);setTimeout(()=>$('olab').click(),180);};
+$('i').onclick=()=>{const l=document.createElement('label');l.style.cssText='position:fixed;left:10px;top:10px;opacity:.01';l.innerHTML='<input type="checkbox" switch>';document.body.appendChild(l);l.click();setTimeout(()=>l.remove(),400);};
+</script></body></html>
