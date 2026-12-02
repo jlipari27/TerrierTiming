@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Haptic test 2</title>
+<style>body{font:16px -apple-system,system-ui,sans-serif;margin:0;padding:16px;background:#f3f5fa;color:#10244d}h1{font-size:20px;margin:0 0 4px}p{margin:6px 0 12px;color:#55637f;font-size:14px}
+.row{display:flex;align-items:center;gap:10px;margin:12px 0}.row>b{width:26px;font-size:20px;color:#2254de}
+.btn{position:relative;flex:1;height:60px;border-radius:12px;background:#d9293a;color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none}
+.btn input{position:absolute;left:0;top:0;margin:0;border:0}
+.k input{opacity:.01;width:100%;height:100%;appearance:auto;-webkit-appearance:auto}
+.l input{opacity:0;width:100%;height:100%}
+.m input{opacity:.01;transform-origin:0 0;transform:scale(14,6);width:20px;height:10px}
+.n input{position:absolute;opacity:0;pointer-events:none;left:0;top:0}
+.o input{opacity:.01;width:100%;height:100%;z-index:5}
+#log{font-size:13px;color:#55637f;margin-top:10px;white-space:pre-wrap}
+</style></head><body>
+<h1>Haptic test 2</h1><p>Tap each red button. Tell me which letters you FEEL a tick for.</p>
+<div class="row"><b>J</b><label class="btn n">Label with hidden switch<input type="checkbox" switch></label></div>
+<div class="row"><b>K</b><div class="btn k">Overlay switch, nearly clear<input type="checkbox" switch></div></div>
+<div class="row"><b>L</b><div class="btn l">Overlay switch, fully clear<input type="checkbox" switch></div></div>
+<div class="row"><b>M</b><div class="btn m">Overlay switch, scaled up<input type="checkbox" switch></div></div>
+<div class="row"><b>N</b><button class="btn k" type="button" style="border:0">Switch inside a real button<input type="checkbox" switch></button></div>
+<div class="row"><b>O</b><div class="btn o">Switch on top, nearly clear<input type="checkbox" switch></div></div>
+<div class="row"><b>P</b><label class="btn" id="p">Label, ticks on release</label><input type="checkbox" switch id="pin" style="position:absolute;left:-100px;opacity:0"></div>
+<div id="log"></div>
+<script>
+let n=0;document.addEventListener('click',e=>{const b=e.target.closest('.btn');if(b){n++;document.getElementById('log').textContent='taps counted: '+n+' (last: '+e.target.tagName+')';}});
+</script></body></html>
