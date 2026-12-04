@@ -61,3 +61,7 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 - **Relay tab:** presets or custom legs, up to 5 relays on one clock, 1st-4th leg buttons, athlete and optional goal per leg, estimated finish, auto-advance on exchanges.
 - **Practice:** Capture split plus an Assign splits screen (ties allowed).
 - Final 400 block now shows on the last lap, including the mile. Races carry their start time.
+
+## Version 8.1 (Meet mode: Group, Relay, capture split)
+- Capture split + Assign splits on Group and Relay. Relay: compact team rows (tap to expand), lap distance editable, new relays default to the last one, split chips beside each athlete, extra scroll room.
+- Clear all on every Meet tab, and "Clear all times" in Practice settings.

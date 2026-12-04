@@ -390,6 +390,10 @@ export function act(state, action, now = Date.now()) {
     while (next.groups.some(g => g.id === id)) id += '-new';
     next.groups.push(makeGroup(id, action.values)); next.activeGroupId = id; return next;
   }
+  if (action.type === 'CLEAR_ALL') {
+    for (const group of next.groups) {group.repIndex = 0; group.extraReps = 0; group.records = [freshRep(0)]; group.recovery = null; group.completed = false;}
+    delete next.completed; return next;
+  }
   if (action.type === 'END_SESSION') {
     for (const group of next.groups) {
       const active = currentRep(group);

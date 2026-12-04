@@ -650,3 +650,14 @@ button.ml-circle:not(:disabled):active { background: #e9f0ff; }
 .btn.split-capture { background: #fff; color: var(--blue); border-color: #fff; font-weight: 700; }
 .timer-actions .assign-splits { grid-column: 1 / -1; flex-basis: 100%; }
 .timer-actions .btn.split-capture { background: #fff; color: var(--blue); border-color: #fff; }
+
+.ml-spacer { height: 170px; }
+.ml-controls.three .ml-big { font-size: 17px; padding: 6px; } .ml-controls.three .ml-big:last-child { flex: 1.35; }
+.btn.ml-big.cap { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
+.ml-controls.running .ml-big.danger { flex: .8; }
+.rl-row { align-items: stretch; } .rl-rowmain { flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; color: var(--ink); padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rl-rowmain .ml-r1 { justify-content: space-between; } .rl-rowmain .ml-r1 strong { font-size: 16px; } .rl-rowmain .ml-r1 small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.rl-next { font-size: 12px; color: var(--muted); }
+.rl-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; } .rl-chips span { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: #eaf0fb; color: var(--navy); font-variant-numeric: tabular-nums; font-weight: 650; }
+.rl-nm { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; width: 100%; } .rl-nm strong { white-space: nowrap; }
+.rl-head .ml-chip:last-child { flex: none; }
