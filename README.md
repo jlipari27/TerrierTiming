@@ -47,3 +47,11 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 - **Offline:** `sw.js` caches the app after the first load on the https site. With no signal the app opens and times as normal; results queue and send when signal returns. Upload `sw.js` with the other files. When a new version is published, an "Update ready. Tap to reload." bar appears.
 - **Stop at the last capture** (setting, on by default): when every runner has a captured finish, the rep ends, rest starts, and Capture finish turns off. Assign the times afterwards; rest is not restarted.
 - **Assign finish times (6.4):** every captured time stays editable. Tap a time to give it to more runners, tap a runner's name again to take the time back, tap the big time to adjust it. **End workout early** is at the bottom of the settings sheet.
+
+## Version 7.0 (Meet mode, part 1)
+- **Practice | Meet switch** at the top. Meet has **Individual** and **Results** tabs (Group and Relay come in parts 2 and 3).
+- **Individual:** pick event, split spacing and athlete (type, or pick from the Roster tab), then Start / Lap / Stop. Reset saves a finished race; a partial race asks Keep or Discard. 400m totals appear when you split every 100 or 200. Estimates are Smart (trend-aware) or Simple (set in the meet sheet).
+- **Results:** grouped by meet, searchable, expandable splits, Compare an athlete's races in one event, Copy, Send, Delete.
+- **Google Sheet:** Roster tab (Name, Grade, Gender, Group) is read by the app; each meet gets its own tab; each race can be emailed. **Re-deploy the Apps Script** (new version) after pasting the updated script.
+- **Rest countdown:** last 3 seconds of rest beep (and buzz on Android), long beep plus flash at zero. **Auto-open assign screen** is now on by default.
+- Files: meet.mjs is new and must be uploaded with the others.

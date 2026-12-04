@@ -399,7 +399,7 @@ export function act(state, action, now = Date.now()) {
     next.completed = true; return next;
   }
   if (action.type === 'SET_PREF') {
-    if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer', 'captureComplete', 'autoAssign'].includes(action.key)) throw new Error('Unknown setting.');
+    if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer', 'captureComplete', 'autoAssign', 'restCue'].includes(action.key)) throw new Error('Unknown setting.');
     next.prefs = {...(next.prefs || {}), [action.key]: !!action.value}; return next;
   }
   const group = getGroup(next, action.groupId);

@@ -1,0 +1,136 @@
+/* Terrier Timing: meet mode logic. Pure functions only (no DOM), so everything here is unit-tested. */
+
+/** Events a coach can pick. `offset`: where the first lap-line is crossed (finish-line formats). `shift`: extra metres before the nominal marks (mile, two miles). */
+export const EVENTS = [
+  {id: '55', label: '55m', dist: 55, group: 'Sprints'},
+  {id: '60', label: '60m', dist: 60, group: 'Sprints'},
+  {id: '100', label: '100m', dist: 100, group: 'Sprints'},
+  {id: '200', label: '200m', dist: 200, group: 'Sprints'},
+  {id: '300', label: '300m', dist: 300, group: 'Sprints'},
+  {id: '400', label: '400m', dist: 400, group: 'Sprints'},
+  {id: '500', label: '500m', dist: 500},
+  {id: '600', label: '600m', dist: 600},
+  {id: '800', label: '800m', dist: 800},
+  {id: '1000', label: '1000m', dist: 1000},
+  {id: '1200', label: '1200m', dist: 1200},
+  {id: '1500a', label: '1500m', note: 'Laps at the finish line', dist: 1500, offset: 300},
+  {id: '1500b', label: '1500m', note: 'Laps at the start line', dist: 1500},
+  {id: '1600', label: '1600m', dist: 1600},
+  {id: 'mile', label: 'Mile', note: 'First lap is a long split', dist: 1609.34, shift: 9.34},
+  {id: '2000', label: '2000m', dist: 2000},
+  {id: '2000sc', label: '2000m Steeplechase', dist: 2000},
+  {id: '3000a', label: '3000m', note: 'Laps at the finish line', dist: 3000, offset: 200},
+  {id: '3000b', label: '3000m', note: 'Laps at the start line', dist: 3000},
+  {id: '3000sc', label: '3000m Steeplechase', dist: 3000, offset: 200},
+  {id: '3200', label: '3200m', dist: 3200},
+  {id: '2mile', label: 'Two Miles', note: 'First lap is a long split', dist: 3218.69, shift: 18.69},
+];
+export const eventById = id => EVENTS.find(e => e.id === id) || EVENTS.find(e => e.id === '1600');
+export const eventName = ev => ev.label + (ev.note ? ` (${ev.note.toLowerCase()})` : '');
+
+/** The tap spacings that make sense for an event. The last one (the whole race) means "finish only". */
+export function tapOptions(ev) {
+  const opts = [100, 200, 400].filter(t => t < ev.dist - (ev.shift || 0) - 1);
+  return [...opts, Math.round(ev.dist)];
+}
+export function defaultTap(ev) {
+  if (ev.dist <= 400) return Math.round(ev.dist);
+  if (ev.dist <= 1000) return 200;
+  return 400;
+}
+
+/** Marks where the coach taps: [{d: real metres, n: nominal metres, label}], the last mark is the finish. */
+export function eventMarks(ev, tap) {
+  const t = tap || defaultTap(ev), off = ev.offset || 0, shift = ev.shift || 0, nominal = ev.dist - shift, out = [];
+  if (t >= nominal - 1) return [{d: ev.dist, n: Math.round(ev.dist), label: finishLabel(ev)}];
+  for (let n = off || t; n < nominal - 1; n += t) out.push({d: n + shift, n, label: `${n}m`});
+  out.push({d: ev.dist, n: Math.round(ev.dist), label: finishLabel(ev)});
+  return out;
+}
+const finishLabel = ev => ev.id === 'mile' ? 'Mile' : ev.id === '2mile' ? '2 Mile' : `${Math.round(ev.dist)}m`;
+
+/** A mark closes a 400m block when splitting finer than 400 (so 200 taps still give every 400). */
+export function blockMarks(ev, tap, marks, block = 400) {
+  const t = tap || defaultTap(ev);
+  if (t >= block) return new Set();
+  const off = ev.offset || 0;
+  return new Set(marks.map((m, i) => i).filter(i => marks[i].n !== Math.round(ev.dist) && (marks[i].n - off) % block === 0));
+}
+
+/** Everything the screen shows, from the cumulative times (ms) taken so far. Newest row is last. */
+export function raceRows(ev, tap, cums, est = 'smart') {
+  const marks = eventMarks(ev, tap), blocks = blockMarks(ev, tap, marks), rows = [];
+  let lastBlock = 0;
+  for (let i = 0; i < cums.length && i < marks.length; i++) {
+    const prev = i ? cums[i - 1] : 0, isFinal = i === marks.length - 1;
+    let block = null;
+    if (blocks.has(i)) {block = cums[i] - lastBlock; lastBlock = cums[i];}
+    else if (isFinal && blocks.size && marks.length > 1 && (marks[i].n - (ev.offset || 0)) % 400 === 0) block = cums[i] - lastBlock;
+    rows.push({i, label: marks[i].label, d: marks[i].d, cum: cums[i], lap: cums[i] - prev, lapNo: i + 1,
+      block, remaining: marks.length - 1 - i, est: estimateFinish(marks, cums.slice(0, i + 1), est), final: isFinal});
+  }
+  return {marks, rows};
+}
+
+/** Predicted finish time (ms) from the splits so far. `simple` is straight extrapolation; `smart` follows the trend. */
+export function estimateFinish(marks, cums, mode = 'smart') {
+  const n = cums.length;
+  if (!n) return null;
+  if (n >= marks.length) return cums[marks.length - 1];
+  const D = marks[marks.length - 1].d, dLast = marks[n - 1].d, tLast = cums[n - 1];
+  if (mode === 'simple' || n < 2) return Math.round(tLast / dLast * D);
+  const pace = i => (cums[i] - (i ? cums[i - 1] : 0)) / (marks[i].d - (i ? marks[i - 1].d : 0));
+  const from = Math.max(n >= 3 ? 1 : 0, n - 3), idx = [];
+  for (let i = from; i < n; i++) idx.push(i);
+  const p = idx.map(pace), last = p[p.length - 1], prev = p.length > 1 ? p[p.length - 2] : last;
+  const base = p.length > 1 ? 0.6 * last + 0.4 * prev : last;
+  const slope = p.length > 1 ? (last - p[0]) / (p.length - 1) : 0;
+  const segsLeft = marks.length - n, remDist = D - dLast;
+  let avg = base + 0.5 * slope * (segsLeft + 1) / 2;
+  avg = Math.min(base * 1.10, Math.max(base * 0.95, avg));
+  return Math.round(tLast + avg * remDist);
+}
+
+/** Ready-to-share text for a saved race. */
+export function raceText(race, fmt) {
+  const lines = [`${race.athlete} · ${race.eventLabel} · ${fmt(race.final)}`];
+  for (const r of race.rows) lines.push(`${r.label}  ${fmt(r.cum)}  (${fmt(r.lap)}${r.block != null ? `, 400: ${fmt(r.block)}` : ''})`);
+  return lines.join('\n');
+}
+
+/** Relay presets. `legs` are leg distances, `tap` is the spacing inside a leg (0 = only at the exchange). */
+export const RELAYS = [
+  {id: '4x100', label: '4x100', legs: [100, 100, 100, 100], tap: 0},
+  {id: '4x200', label: '4x200', legs: [200, 200, 200, 200], tap: 0},
+  {id: '4x400', label: '4x400', legs: [400, 400, 400, 400], tap: 0},
+  {id: '4x400-200', label: '4x400', note: 'Lap at 200m mark', legs: [400, 400, 400, 400], tap: 200},
+  {id: '4x800-400', label: '4x800', note: 'Lap at 400m mark', legs: [800, 800, 800, 800], tap: 400},
+  {id: '4x800-200', label: '4x800', note: 'Lap at 200m mark', legs: [800, 800, 800, 800], tap: 200},
+  {id: '4x1600', label: '4x1600', note: 'Lap at 400m mark', legs: [1600, 1600, 1600, 1600], tap: 400},
+  {id: '800smr-a', label: '800 SMR', note: '200-100-100-400', legs: [200, 100, 100, 400], tap: 0},
+  {id: '800smr-b', label: '800 SMR', note: '100-100-200-400', legs: [100, 100, 200, 400], tap: 0},
+  {id: '1600smr-1', label: '1600 SMR 1', note: '400-200-200-800', legs: [400, 200, 200, 800], tap: 0},
+  {id: '1600smr-2', label: '1600 SMR 2', note: '200-200-400-800', legs: [200, 200, 400, 800], tap: 0},
+  {id: '3000dmr', label: '3000 DMR', note: '800-200-400-1600', legs: [800, 200, 400, 1600], tap: 400},
+  {id: '4000dmr-400', label: '4000 DMR', note: '1200-400-800-1600, lap at 400m', legs: [1200, 400, 800, 1600], tap: 400},
+  {id: '4000dmr-200', label: '4000 DMR', note: '1200-400-800-1600, lap at 200m', legs: [1200, 400, 800, 1600], tap: 200},
+];
+export const relayById = id => RELAYS.find(r => r.id === id) || RELAYS[0];
+
+/** Taps for a relay: [{leg, n (metres into the leg), d (metres into the race), label, legEnd}] */
+export function relayMarks(relay) {
+  const out = []; let base = 0;
+  relay.legs.forEach((len, leg) => {
+    const t = relay.tap && relay.tap < len ? relay.tap : len;
+    for (let n = t; n < len; n += t) out.push({leg, n, d: base + n, label: `${n}m`, legEnd: false});
+    out.push({leg, n: len, d: base + len, label: `${len}m`, legEnd: true});
+    base += len;
+  });
+  return out;
+}
+
+export function todayISO(now = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+export const meetTabName = (date, name) => (`Meet ${date.slice(5)}${name ? ' ' + name : ''}`).replace(/[\[\]*?:\/\\]/g, '').slice(0, 99);
