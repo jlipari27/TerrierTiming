@@ -71,3 +71,6 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 - Practice: add runners from the roster with checkboxes. Rest cue counts down from 5 seconds. Capture split now assigns in order, grays out runners who got a split, and closes when done (Tie button for ties).
 - Relay: splits shown two per row under each athlete with the leg time under the name, laps left per leg, selectable per-leg split list with leg estimates (Hide splits toggle), compact rows show the current runner and leg distance, goal times entered as minutes and seconds.
 - Individual: last split in big whole seconds beside "left".
+
+## Version 8.3
+- Duplicate / split group (tap the active group tab). Roster checkboxes in the group editor too. Relay teams default to "A team", "B team". Captured relay splits can go to several teams. Compact relay tiles show the last lap next to the total. Individual rows show the big whole-second split.
