@@ -65,3 +65,9 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 ## Version 8.1 (Meet mode: Group, Relay, capture split)
 - Capture split + Assign splits on Group and Relay. Relay: compact team rows (tap to expand), lap distance editable, new relays default to the last one, split chips beside each athlete, extra scroll room.
 - Clear all on every Meet tab, and "Clear all times" in Practice settings.
+
+## Version 8.2
+- Dark mode: the round button at the top right cycles Auto (follows the phone), Light and Dark. Regenerate the dark rules with `python3 tools/darkgen.py` after editing style.css, then `node build.mjs`.
+- Practice: add runners from the roster with checkboxes. Rest cue counts down from 5 seconds. Capture split now assigns in order, grays out runners who got a split, and closes when done (Tie button for ties).
+- Relay: splits shown two per row under each athlete with the leg time under the name, laps left per leg, selectable per-leg split list with leg estimates (Hide splits toggle), compact rows show the current runner and leg distance, goal times entered as minutes and seconds.
+- Individual: last split in big whole seconds beside "left".
