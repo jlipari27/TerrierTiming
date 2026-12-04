@@ -16,16 +16,17 @@ export const EVENTS = [
   {id: '1500a', label: '1500m', note: 'Laps at the finish line', dist: 1500, offset: 300},
   {id: '1500b', label: '1500m', note: 'Laps at the start line', dist: 1500},
   {id: '1600', label: '1600m', dist: 1600},
-  {id: 'mile', label: 'Mile', note: 'First lap is a long split', dist: 1609.34, shift: 9.34},
+  {id: 'mile', label: 'Mile', note: 'Long first lap', dist: 1609.34, shift: 9.34},
   {id: '2000', label: '2000m', dist: 2000},
   {id: '2000sc', label: '2000m Steeplechase', dist: 2000},
   {id: '3000a', label: '3000m', note: 'Laps at the finish line', dist: 3000, offset: 200},
   {id: '3000b', label: '3000m', note: 'Laps at the start line', dist: 3000},
-  {id: '3000sc', label: '3000m Steeplechase', dist: 3000, offset: 200},
+  {id: '3000sca', label: '3000m Steeplechase', note: 'Laps at the finish line', dist: 3000, offset: 200},
+  {id: '3000scb', label: '3000m Steeplechase', note: 'Laps at the start line', dist: 3000},
   {id: '3200', label: '3200m', dist: 3200},
-  {id: '2mile', label: 'Two Miles', note: 'First lap is a long split', dist: 3218.69, shift: 18.69},
+  {id: '2mile', label: 'Two Miles', note: 'Long first lap', dist: 3218.69, shift: 18.69},
 ];
-export const eventById = id => EVENTS.find(e => e.id === id) || EVENTS.find(e => e.id === '1600');
+export const eventById = id => EVENTS.find(e => e.id === (id === '3000sc' ? '3000sca' : id)) || EVENTS.find(e => e.id === '1600');
 export const eventName = ev => ev.label + (ev.note ? ` (${ev.note.toLowerCase()})` : '');
 
 /** The tap spacings that make sense for an event. The last one (the whole race) means "finish only". */
@@ -43,7 +44,7 @@ export function defaultTap(ev) {
 export function eventMarks(ev, tap) {
   const t = tap || defaultTap(ev), off = ev.offset || 0, shift = ev.shift || 0, nominal = ev.dist - shift, out = [];
   if (t >= nominal - 1) return [{d: ev.dist, n: Math.round(ev.dist), label: finishLabel(ev)}];
-  for (let n = off || t; n < nominal - 1; n += t) out.push({d: n + shift, n, label: `${n}m`});
+  for (let n = off || t; n < nominal - 1; n += t) out.push({d: n + shift, n, label: `${Math.round(n + shift)}m`});
   out.push({d: ev.dist, n: Math.round(ev.dist), label: finishLabel(ev)});
   return out;
 }

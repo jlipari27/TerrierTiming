@@ -597,6 +597,13 @@ button > .hap { position: absolute; inset: 0; width: 100%; height: 100%; margin:
 .ml-table { width: 100%; font-size: 14px; } .ml-table th, .ml-table td { padding: 6px 10px; text-align: left; } .ml-table small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
 .ml-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 12px; } .ml-actions .btn { flex: 1; min-width: 80px; }
 .hint { display: block; margin-top: 5px; font-size: 12px; color: var(--muted); }
+
+.btn.ml-big.finish { background: #c91d2b; border-color: #c91d2b; color: #fff; }
+.ml-sticky { margin-bottom: 2px; }
+.ml-sticky.compact .ml-card { padding: 6px 12px 7px; }
+.ml-sticky.compact .ml-last, .ml-sticky.compact .ml-who { display: none; }
+.ml-sticky.compact .ml-clock { font-size: 40px; text-align: left; }
+.ml-sticky.compact .ml-split-row { margin-top: 3px; }
 </style>
 </head>
 <body>
@@ -1694,16 +1701,17 @@ const EVENTS = [
   {id: '1500a', label: '1500m', note: 'Laps at the finish line', dist: 1500, offset: 300},
   {id: '1500b', label: '1500m', note: 'Laps at the start line', dist: 1500},
   {id: '1600', label: '1600m', dist: 1600},
-  {id: 'mile', label: 'Mile', note: 'First lap is a long split', dist: 1609.34, shift: 9.34},
+  {id: 'mile', label: 'Mile', note: 'Long first lap', dist: 1609.34, shift: 9.34},
   {id: '2000', label: '2000m', dist: 2000},
   {id: '2000sc', label: '2000m Steeplechase', dist: 2000},
   {id: '3000a', label: '3000m', note: 'Laps at the finish line', dist: 3000, offset: 200},
   {id: '3000b', label: '3000m', note: 'Laps at the start line', dist: 3000},
-  {id: '3000sc', label: '3000m Steeplechase', dist: 3000, offset: 200},
+  {id: '3000sca', label: '3000m Steeplechase', note: 'Laps at the finish line', dist: 3000, offset: 200},
+  {id: '3000scb', label: '3000m Steeplechase', note: 'Laps at the start line', dist: 3000},
   {id: '3200', label: '3200m', dist: 3200},
-  {id: '2mile', label: 'Two Miles', note: 'First lap is a long split', dist: 3218.69, shift: 18.69},
+  {id: '2mile', label: 'Two Miles', note: 'Long first lap', dist: 3218.69, shift: 18.69},
 ];
-const eventById = id => EVENTS.find(e => e.id === id) || EVENTS.find(e => e.id === '1600');
+const eventById = id => EVENTS.find(e => e.id === (id === '3000sc' ? '3000sca' : id)) || EVENTS.find(e => e.id === '1600');
 const eventName = ev => ev.label + (ev.note ? ` (${ev.note.toLowerCase()})` : '');
 
 /** The tap spacings that make sense for an event. The last one (the whole race) means "finish only". */
@@ -1721,7 +1729,7 @@ function defaultTap(ev) {
 function eventMarks(ev, tap) {
   const t = tap || defaultTap(ev), off = ev.offset || 0, shift = ev.shift || 0, nominal = ev.dist - shift, out = [];
   if (t >= nominal - 1) return [{d: ev.dist, n: Math.round(ev.dist), label: finishLabel(ev)}];
-  for (let n = off || t; n < nominal - 1; n += t) out.push({d: n + shift, n, label: `${n}m`});
+  for (let n = off || t; n < nominal - 1; n += t) out.push({d: n + shift, n, label: `${Math.round(n + shift)}m`});
   out.push({d: ev.dist, n: Math.round(ev.dist), label: finishLabel(ev)});
   return out;
 }
@@ -2151,6 +2159,8 @@ const eligibleFor=(g,r,c)=>g.athletes.filter(a=>r.starts[a.id]!=null&&!r.finishe
 /* shrinking timer */
 let compact=false;
 function applyCompact(){const el=document.querySelector('.timer-sticky');if(el)el.classList.toggle('compact',prefOn('compactTimer')||compact);}
+const nudgeBars=()=>{for(const t of [0,120,500,1200])setTimeout(()=>{document.querySelectorAll('.sidebar,.ml-controls').forEach(el=>{el.style.display='none';void el.offsetHeight;el.style.display='';});},t);};
+window.addEventListener('resize',nudgeBars);window.addEventListener('orientationchange',nudgeBars);window.addEventListener('pageshow',nudgeBars);window.visualViewport?.addEventListener('resize',nudgeBars);document.addEventListener('visibilitychange',()=>{if(!document.hidden)nudgeBars();});
 window.addEventListener('scroll',()=>{const y=window.scrollY,room=document.documentElement.scrollHeight-window.innerHeight;if(!compact&&y>90&&room-140>y)compact=true;else if(compact&&y<8)compact=false;else return;applyCompact();},{passive:true});
 
 /* keep the screen on while a rep or rest is in progress */
@@ -2213,11 +2223,11 @@ function indView(){const c=indCtx(),{ev,m,run,rows,marks,finished,running}=c,n=c
   const state=!run?'idle':running?'running':'stopped';
   const last=rows.at(-1),rem=Math.max(0,marks.length-n);
   const rowHtml=[...rows].reverse().map(r=>`<div class="ml-row ${r.final?'final':''}"><div class="ml-r1"><strong>${e(r.label)}</strong><span class="mono">${mt(r.cum)}</span></div><div class="ml-r2">Lap ${r.lapNo}<span>Split <b class="mono">${mt(r.lap)}</b></span>${r.final?'<span class="ml-fin">Final</span>':`<span>Est <b class="mono">${r.est?mt(r.est):'–'}</b></span>`}</div><div class="ml-r3"><b>${r.remaining}</b><small>left</small></div>${r.block!=null?`<div class="ml-block">400m split <b class="mono">${mt(r.block)}</b></div>`:''}</div>`).join('');
-  const controls=state==='idle'?btn('Start','meet-start',{class:'primary ml-big'}):state==='running'?btn('Stop','meet-stop',{class:'ml-big danger'})+btn(next?`Lap<small>${e(next.label)}</small>`:'Lap','meet-lap',{class:'primary ml-big'}):btn('Start','meet-start',{class:'primary ml-big'})+btn('Reset','meet-reset',{class:'ml-big'});
+  const controls=state==='idle'?btn('Start','meet-start',{class:'primary ml-big'}):state==='running'?btn('Stop','meet-stop',{class:'ml-big danger'})+(n===marks.length-1?btn('Finish','meet-lap',{class:'ml-big finish'}):btn(next?`Lap<small>${e(next.label)}</small>`:'Lap','meet-lap',{class:'primary ml-big'})):btn('Start','meet-start',{class:'primary ml-big'})+btn('Reset','meet-reset',{class:'ml-big'});
   return `<section class="intro"><div><h1>Individual</h1><p><button class="ml-chip" data-action="meet-settings">${icon('flag',14)} ${e(meet.name||'Meet')} · ${e(new Date(meet.date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</button></p></div></section>
-  <section class="card ml-card"><div class="ml-last" data-ml-last>${last?`Last lap <b class="mono">${mt(last.lap)}</b>`:'&nbsp;'}</div><div class="ml-clock mono ${state==='running'?'live':''}" data-ml-clock>${mt(indElapsed(c))}</div>
+  <div class="timer-sticky ml-sticky"><section class="card ml-card"><div class="ml-last" data-ml-last>${last?`Last lap <b class="mono">${mt(last.lap)}</b>`:'&nbsp;'}</div><div class="ml-clock mono ${state==='running'?'live':''}" data-ml-clock>${mt(indElapsed(c))}</div>
   <button class="ml-who" data-action="meet-setup" ${state==='running'?'disabled':''}><strong>${e(eventName(ev))}</strong><span>${e(m.name||'Tap to choose athlete')}</span><small>${c.tap>=Math.round(ev.dist)?'Finish only':`Tap every ${c.tap}m`}</small></button>
-  <div class="ml-split"><div class="ml-bar"><i data-ml-bar></i></div><div class="ml-split-row"><span>${finished?'Finished':next?`Split ${nextN} · ${e(next.label)}`:'Ready'}</span><b class="mono" data-ml-split>${finished?mt(indElapsed(c)):mt(0)}</b><span class="ml-left">${state==='idle'?marks.length+' taps':rem+' left'}</span></div></div></section>
+  <div class="ml-split"><div class="ml-bar"><i data-ml-bar></i></div><div class="ml-split-row"><span>${finished?'Finished':next?`Split ${nextN} · ${e(next.label)}`:'Ready'}</span><b class="mono" data-ml-split>${finished?mt(indElapsed(c)):mt(0)}</b><span class="ml-left">${state==='idle'?marks.length+' taps':rem+' left'}</span></div></div></section></div>
   <div class="ml-rows">${rowHtml||'<p class="ml-empty">Tap Start when the gun goes. Lap on every mark.</p>'}</div>
   <div class="ml-controls ${state}">${controls}</div>`;}
 function meetTick(){const c=indCtx(),now=Date.now(),el=$('[data-ml-clock]');if(!el)return;const t=indElapsed(c,now);el.textContent=mt(t);if(!c.run)return;const n=c.laps.length,prev=n?c.laps[n-1]:0,cur=c.finished?0:t-prev,s=$('[data-ml-split]');if(s&&!c.finished)s.textContent=mt(cur);const bar=$('[data-ml-bar]');if(bar){const ref=n?c.laps[n-1]-(n>1?c.laps[n-2]:0):0;bar.style.width=ref&&!c.finished?Math.min(100,cur/ref*100)+'%':c.finished?'100%':'0%';}}
@@ -2244,7 +2254,8 @@ function indSetup(){const m=meet.ind,groups=[...new Set(meet.roster.map(r=>r.gro
   taps.onclick=ev=>{const b=ev.target.closest('[data-tap]');if(!b)return;chosenTap=Number(b.dataset.tap);taps.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));};
   $('#ind-event').onchange=ev=>{const x=eventById(ev.target.value);chosenTap=defaultTap(x);taps.innerHTML=tapHtml(x,chosenTap);};
   const grp=$('#ind-group');if(grp)grp.onchange=()=>{$('#ind-roster').innerHTML=meet.roster.filter(r=>!grp.value||r.group===grp.value).map(r=>`<option value="${e(r.name)}">${e([r.grade,r.group].filter(Boolean).join(' · '))}</option>`).join('');};}
-function meetSettings(){modal('Meet',`<form id="meet-form"><div class="field"><label for="meet-name">Meet name</label><input id="meet-name" class="form-control" name="name" value="${e(meet.name)}" placeholder="CHSAA Indoor Champs" maxlength="50"></div><div class="field"><label for="meet-date">Date</label><input id="meet-date" class="form-control" type="date" name="date" value="${e(meet.date)}"></div><div class="field"><label>Estimated finish</label><div class="segmented" id="meet-est"><button type="button" data-est="smart" class="${meet.prefs.est==='smart'?'selected':''}">Smart</button><button type="button" data-est="simple" class="${meet.prefs.est==='simple'?'selected':''}">Simple</button></div><small class="hint">Smart follows how the pace is changing. Simple holds the average pace so far.</small></div><div class="switch-row"><div><strong>Email each race</strong><small>Sent to the team address when the sheet is connected.</small></div><button type="button" class="switch" role="switch" aria-checked="${meet.prefs.emailRaces}" id="meet-email"><span></span></button></div><div class="modal-actions">${btn('Cancel','close-modal')}<button class="btn primary">Save</button></div></form>`,fd=>{meet.name=String(fd.get('name')||'').trim();meet.date=fd.get('date')||todayISO();meetSave();closeModal();render();});
+function meetSettings(){modal('Meet',`<form id="meet-form"><div class="field"><label for="meet-name">Meet name</label><input id="meet-name" class="form-control" name="name" value="${e(meet.name)}" placeholder="CHSAA Indoor Champs" maxlength="50"></div><div class="field"><label for="meet-date">Date</label><input id="meet-date" class="form-control" type="date" name="date" value="${e(meet.date)}"></div><div class="field"><label>Estimated finish</label><div class="segmented" id="meet-est"><button type="button" data-est="smart" class="${meet.prefs.est==='smart'?'selected':''}">Smart</button><button type="button" data-est="simple" class="${meet.prefs.est==='simple'?'selected':''}">Simple</button></div><small class="hint">Smart follows how the pace is changing. Simple holds the average pace so far.</small></div><div class="switch-row"><div><strong>Email each race</strong><small>Sent to the team address when the sheet is connected.</small></div><button type="button" class="switch" role="switch" aria-checked="${meet.prefs.emailRaces}" id="meet-email"><span></span></button></div><button type="button" class="btn wide" id="meet-new">${icon('plus')}Start a new meet</button><div class="modal-actions">${btn('Cancel','close-modal')}<button class="btn primary">Save</button></div></form>`,fd=>{meet.name=String(fd.get('name')||'').trim();meet.date=fd.get('date')||todayISO();meetSave();closeModal();render();});
+  $('#meet-new').onclick=()=>{if(meet.ind.run){toast('Finish or reset the current race first.');return;}meet.name='';meet.date=todayISO();meetSave();closeModal();render();setTimeout(meetSettings,50);toast('New meet. Name it.');};
   $('#meet-est').onclick=ev=>{const b=ev.target.closest('[data-est]');if(!b)return;meet.prefs.est=b.dataset.est;$('#meet-est').querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));meetSave();};
   $('#meet-email').onclick=ev=>{meet.prefs.emailRaces=!meet.prefs.emailRaces;ev.currentTarget.setAttribute('aria-checked',String(meet.prefs.emailRaces));meetSave();};}
 /* sending */
