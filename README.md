@@ -55,3 +55,9 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 - **Google Sheet:** Roster tab (Name, Grade, Gender, Group) is read by the app; each meet gets its own tab; each race can be emailed. **Re-deploy the Apps Script** (new version) after pasting the updated script.
 - **Rest countdown:** last 3 seconds of rest beep (and buzz on Android), long beep plus flash at zero. **Auto-open assign screen** is now on by default.
 - Files: meet.mjs is new and must be uploaded with the others.
+
+## Version 7.1 (Group, Relay, capture split)
+- **Group tab:** pick event, split spacing and runners (roster checkboxes plus typed names). One clock, a lap circle per runner that also shows the live lap time. Order is Auto (leader first) or Manual with arrows.
+- **Relay tab:** presets or custom legs, up to 5 relays on one clock, 1st-4th leg buttons, athlete and optional goal per leg, estimated finish, auto-advance on exchanges.
+- **Practice:** Capture split plus an Assign splits screen (ties allowed).
+- Final 400 block now shows on the last lap, including the mile. Races carry their start time.

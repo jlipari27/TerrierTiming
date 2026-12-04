@@ -66,7 +66,7 @@ export function raceRows(ev, tap, cums, est = 'smart') {
     const prev = i ? cums[i - 1] : 0, isFinal = i === marks.length - 1;
     let block = null;
     if (blocks.has(i)) {block = cums[i] - lastBlock; lastBlock = cums[i];}
-    else if (isFinal && blocks.size && marks.length > 1 && (marks[i].n - (ev.offset || 0)) % 400 === 0) block = cums[i] - lastBlock;
+    else if (isFinal && blocks.size && marks.length > 1 && Math.abs(((marks[i].d - (ev.shift || 0) - (ev.offset || 0)) % 400 + 400) % 400) < 0.01) block = cums[i] - lastBlock;
     rows.push({i, label: marks[i].label, d: marks[i].d, cum: cums[i], lap: cums[i] - prev, lapNo: i + 1,
       block, remaining: marks.length - 1 - i, est: estimateFinish(marks, cums.slice(0, i + 1), est), final: isFinal});
   }
@@ -94,7 +94,7 @@ export function estimateFinish(marks, cums, mode = 'smart') {
 
 /** Ready-to-share text for a saved race. */
 export function raceText(race, fmt) {
-  const lines = [`${race.athlete} · ${race.eventLabel} · ${fmt(race.final)}`];
+  const lines = [`${race.athlete} · ${race.eventLabel} · ${fmt(race.final)}${race.time ? ' · ' + race.time : ''}`];
   for (const r of race.rows) lines.push(`${r.label}  ${fmt(r.cum)}  (${fmt(r.lap)}${r.block != null ? `, 400: ${fmt(r.block)}` : ''})`);
   return lines.join('\n');
 }
@@ -135,3 +135,33 @@ export function todayISO(now = new Date()) {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 export const meetTabName = (date, name) => (`Meet ${date.slice(5)}${name ? ' ' + name : ''}`).replace(/[\[\]*?:\/\\]/g, '').slice(0, 99);
+
+export const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+
+/** Predicted relay finish (ms). Uses goals for legs not yet run, pace otherwise. `nowMs` (time since the gun) stops a goal being shorter than the leg already run. */
+export function relayEstimate(relay, cums, goals = [], nowMs = 0) {
+  const marks = relayMarks(relay), n = cums.length;
+  if (n >= marks.length) return cums[marks.length - 1];
+  const leg = marks[n].leg, legLen = relay.legs[leg];
+  let legStartD = 0; for (let l = 0; l < leg; l++) legStartD += relay.legs[l];
+  let legStartT = 0;
+  for (let i = n - 1; i >= 0; i--) if (marks[i].leg < leg) {legStartT = cums[i]; break;}
+  const paceAll = n ? cums[n - 1] / marks[n - 1].d : null;
+  const inLeg = [], inLegMarks = [];
+  for (let i = 0; i < n; i++) if (marks[i].leg === leg) {inLeg.push(cums[i] - legStartT); inLegMarks.push({d: marks[i].d - legStartD});}
+  let legEst = null;
+  if (inLeg.length) {
+    const lm = [...inLegMarks]; const rest = marks.filter(x => x.leg === leg).map(x => ({d: x.d - legStartD}));
+    legEst = estimateFinish(rest, inLeg, 'simple');
+  } else if (goals[leg]) legEst = goals[leg];
+  else if (paceAll != null) legEst = paceAll * legLen;
+  if (legEst == null) return null;
+  if (nowMs) legEst = Math.max(legEst, nowMs - legStartT);
+  let total = legStartT + legEst;
+  for (let l = leg + 1; l < relay.legs.length; l++) {
+    const g = goals[l] || (paceAll != null ? paceAll * relay.legs[l] : null);
+    if (g == null) return null;
+    total += g;
+  }
+  return Math.round(total);
+}

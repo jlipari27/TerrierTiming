@@ -1,5 +1,5 @@
 /** Pure timing state: every transition uses wall-clock timestamps, never tick counts. */
-const freshRep = index => ({index, starts: {}, finishes: {}, skipped: [], modSkipped: [], unassigned: [], splits: {}, closed: false});
+const freshRep = index => ({index, starts: {}, finishes: {}, skipped: [], modSkipped: [], unassigned: [], splitCaps: [], splits: {}, closed: false});
 const clone = value => JSON.parse(JSON.stringify(value));
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const totalReps = group => getPlan(group).length;
@@ -732,6 +732,41 @@ export function act(state, action, now = Date.now()) {
       if (closeOnFull && capturesComplete(group, rep) && !isFinal(group) && group.recoveryMode === 'auto' && !group.recovery) group.recovery = newRecovery(group, now, false);
       break;
     }
+    case 'QUICK_SPLIT': {
+      if (!Object.keys(rep.starts).length) throw new Error('Start the rep before capturing a split.');
+      rep.splitCaps ??= [];
+      let id = `scap-${now}-${rep.splitCaps.length}`;
+      while (rep.splitCaps.some(c => c.id === id)) id += '-n';
+      rep.splitCaps.push({id, at: now});
+      break;
+    }
+    case 'SPLIT_ASSIGN': {
+      rep.splitCaps ??= [];
+      const cap = rep.splitCaps.find(c => c.id === action.captureId);
+      if (!cap) throw new Error('Split capture not found.');
+      const ids = [...new Set(action.athleteIds || [])];
+      if (!ids.length) throw new Error('Choose at least one runner.');
+      const limit = splitCapacity(getStep(group));
+      rep.splits ??= {};
+      for (const id of ids) {
+        if (!group.athletes.some(a => a.id === id)) throw new Error('Athlete not found.');
+        if (!has(rep.starts, id)) throw new Error('A chosen runner has not started.');
+        if (has(rep.finishes, id) || rep.skipped.includes(id)) throw new Error('A chosen runner already finished.');
+        if (cap.at < rep.starts[id]) throw new Error('This split was captured before a chosen runner started.');
+        if ((rep.splits[id] || []).length >= limit) throw new Error('A chosen runner already has every split.');
+      }
+      for (const id of ids) {
+        const list = rep.splits[id] ||= [];
+        list.push({ms: cap.at - rep.starts[id], at: cap.at, cap: true});
+        list.sort((x, y) => x.ms - y.ms);
+      }
+      if (!action.keep) rep.splitCaps = rep.splitCaps.filter(c => c.id !== action.captureId);
+      break;
+    }
+    case 'SPLIT_DROP': {
+      rep.splitCaps = (rep.splitCaps || []).filter(c => c.id !== action.captureId);
+      break;
+    }
     case 'SPLIT':
     case 'SPLIT_ALL': {
       rep.splits ??= {};
@@ -787,7 +822,7 @@ export function act(state, action, now = Date.now()) {
     case 'RESET_REP': {
       // Back to a clean, not-yet-started rep (planned skips stay). Any rest that began from this rep is cancelled.
       const fresh = freshRepFor(group, rep.index);
-      Object.assign(rep, {starts: {}, finishes: {}, splits: {}, unassigned: [], skipped: fresh.skipped, modSkipped: fresh.modSkipped});
+      Object.assign(rep, {starts: {}, finishes: {}, splits: {}, unassigned: [], splitCaps: [], skipped: fresh.skipped, modSkipped: fresh.modSkipped});
       group.recovery = null;
       break;
     }
