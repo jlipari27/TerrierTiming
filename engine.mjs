@@ -228,6 +228,7 @@ function makeGroup(id, values = {}) {
   return {
     id, name: String(values.name || 'New group').trim(), color: values.color === 'orange' ? 'orange' : values.color === 'purple' ? 'purple' : 'green',
     sheetColor: ['blue', 'red', 'yellow', 'purple'].includes(values.sheetColor) ? values.sheetColor : values.color === 'orange' ? 'red' : values.color === 'purple' ? 'purple' : 'blue',
+    tint: TINT_KEYS.includes(values.tint) ? values.tint : '',
     mode, workoutText, plan, restOpen: values.restOpen === true || values.restOpen === 'on', noDistance: !!values.noDistance,
     sets: Math.floor(number(values.sets, 2, 1, 20)),
     repsPerSet: Math.floor(number(values.repsPerSet, 4, 1, 50)),
@@ -382,6 +383,9 @@ function settle(group, now, manualEntry = false) {
   }
 }
 
+/** Timer-block colors a coach can give a group ('' = follow the sheet color). */
+export const TINT_KEYS = ['blue', 'maroon', 'gold', 'purple', 'green', 'teal', 'orange', 'slate', 'pink', 'brown'];
+
 export function act(state, action, now = Date.now()) {
   const next = clone(state);
   if (action.type === 'SELECT_GROUP') {getGroup(next, action.groupId); next.activeGroupId = action.groupId; return next;}
@@ -403,13 +407,17 @@ export function act(state, action, now = Date.now()) {
     next.completed = true; return next;
   }
   if (action.type === 'SET_PREF') {
-    if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer', 'captureComplete', 'autoAssign', 'restCue'].includes(action.key)) throw new Error('Unknown setting.');
+    if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer', 'captureComplete', 'autoAssign', 'restCue', 'noteFade'].includes(action.key)) throw new Error('Unknown setting.');
     next.prefs = {...(next.prefs || {}), [action.key]: !!action.value}; return next;
   }
   const group = getGroup(next, action.groupId);
   const rep = currentRep(group);
   group.packs ??= [];
   rep.modSkipped ??= [];
+  if (action.type === 'SET_TINT') {
+    group.tint = TINT_KEYS.includes(action.tint) ? action.tint : '';
+    return next;
+  }
   if (action.type === 'DELETE_GROUP') {
     if (next.groups.length <= 1) throw new Error('A session needs at least one group.');
     next.groups = next.groups.filter(g => g.id !== group.id);

@@ -25,12 +25,18 @@ export const EVENTS = [
   {id: '3000scb', label: '3000m Steeplechase', note: 'Laps at the start line', dist: 3000},
   {id: '3200', label: '3200m', dist: 3200},
   {id: '2mile', label: 'Two Miles', note: 'Long first lap', dist: 3218.69, shift: 18.69},
+  {id: '5000a', label: '5000m', note: 'Laps at the finish line', dist: 5000, offset: 200},
+  {id: '5000b', label: '5000m', note: 'Laps at the start line', dist: 5000},
+  {id: '8000', label: '8000m', dist: 8000},
+  {id: '10000', label: '10,000m', dist: 10000},
+  {id: 'open', label: 'Open Distance', note: 'Runs until you stop it', dist: 80000, open: true},
 ];
 export const eventById = id => EVENTS.find(e => e.id === (id === '3000sc' ? '3000sca' : id)) || EVENTS.find(e => e.id === '1600');
 export const eventName = ev => ev.label + (ev.note ? ` (${ev.note.toLowerCase()})` : '');
 
 /** The tap spacings that make sense for an event. The last one (the whole race) means "finish only". */
 export function tapOptions(ev) {
+  if (ev.open) return [100, 200, 400];
   const opts = [100, 200, 400].filter(t => t < ev.dist - (ev.shift || 0) - 1);
   return [...opts, Math.round(ev.dist)];
 }
@@ -68,7 +74,7 @@ export function raceRows(ev, tap, cums, est = 'smart') {
     if (blocks.has(i)) {block = cums[i] - lastBlock; lastBlock = cums[i];}
     else if (isFinal && blocks.size && marks.length > 1 && Math.abs(((marks[i].d - (ev.shift || 0) - (ev.offset || 0)) % 400 + 400) % 400) < 0.01) block = cums[i] - lastBlock;
     rows.push({i, label: marks[i].label, d: marks[i].d, cum: cums[i], lap: cums[i] - prev, lapNo: i + 1,
-      block, remaining: marks.length - 1 - i, est: estimateFinish(marks, cums.slice(0, i + 1), est), final: isFinal});
+      block, remaining: ev.open ? null : marks.length - 1 - i, est: ev.open ? null : estimateFinish(marks, cums.slice(0, i + 1), est), final: isFinal && !ev.open});
   }
   return {marks, rows};
 }

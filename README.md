@@ -74,3 +74,11 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 
 ## Version 8.3
 - Duplicate / split group (tap the active group tab). Roster checkboxes in the group editor too. Relay teams default to "A team", "B team". Captured relay splits can go to several teams. Compact relay tiles show the last lap next to the total. Individual rows show the big whole-second split.
+
+## 8.4
+
+- Practice: the timer block now stays full size until it reaches the top of the screen, then shrinks.
+- Practice: each group's timer block has a color (Blue, Maroon, Gold, Purple, Green, Teal, Orange, Slate, Pink, Brown). It follows the group's sheet color by default (blue distance, red mid distance, yellow freshmen, purple sprinters). Tap the active group tab, then Timer color, to change it.
+- Practice: the workout sequence highlights the rest you are on, and a "Next rep: changes" note lists who skips or runs a different distance when a rest starts. It stays until tapped; Settings has a toggle to make it fade instead.
+- Meet: swipe a Group row right to remove a runner; smaller, dimmer decimals on every big clock; long roster names shrink to fit; small relay tiles show the current runner's leg estimate and the full-relay estimate.
+- Meet events: 5000m (finish-line or start-line laps), 8000m, 10,000m, and Open Distance (Individual only, runs until Stop).

@@ -1,7 +1,7 @@
 /* Terrier Timing offline support.
    Online: always asks the network first, so you get the newest version.
    No signal (or very slow signal): opens the saved copy, so timing still works. */
-const CACHE = 'terrier-timing-v7';
+const CACHE = 'terrier-timing-v8';
 const FILES = ['./', './index.html', './app.mjs', './engine.mjs', './meet.mjs', './style.css', './logo.png', './icon-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, {cache: 'reload'})).catch(() => {})))).then(() => self.skipWaiting()));
