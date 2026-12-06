@@ -82,3 +82,9 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 - Practice: the workout sequence highlights the rest you are on, and a "Next rep: changes" note lists who skips or runs a different distance when a rest starts. It stays until tapped; Settings has a toggle to make it fade instead.
 - Meet: swipe a Group row right to remove a runner; smaller, dimmer decimals on every big clock; long roster names shrink to fit; small relay tiles show the current runner's leg estimate and the full-relay estimate.
 - Meet events: 5000m (finish-line or start-line laps), 8000m, 10,000m, and Open Distance (Individual only, runs until Stop).
+
+## 8.5
+
+- Results: a relay now lists each runner with their leg time and a table of Mark, Split, Indiv. (time since they got the baton) and Relay (time on the relay clock). Copy gives the same layout as text.
+- Results: a "Picture" button on each meet draws a shareable image of a relay event's teams (navy and red card layout) and shares or saves it.
+- Sheet and email: relay races are written to the Sheet by runner, and the email uses the same card style with a PDF copy attached. Requires the updated Apps Script (see TerrierTiming-MeetAddon.txt).

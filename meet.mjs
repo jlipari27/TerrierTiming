@@ -100,6 +100,14 @@ export function estimateFinish(marks, cums, mode = 'smart') {
 
 /** Ready-to-share text for a saved race. */
 export function raceText(race, fmt) {
+  if (race.relay && race.legs && race.legs.length) {
+    const out = [`${race.athlete} · ${race.eventLabel} · ${fmt(race.final)}${race.time ? ' · ' + race.time : ''}`];
+    for (const b of relayBlocks(race)) {
+      out.push('', `${ORD[b.leg]} ${b.name || ''} ${b.dist ? b.dist + 'm' : ''} ${b.ms != null ? fmt(b.ms) : ''}`.replace(/ +/g, ' ').trim());
+      for (const r of b.rows) out.push(`  ${r.mark}  split ${fmt(r.split)}  individual ${fmt(r.indiv)}  relay ${fmt(r.relay)}`);
+    }
+    return out.join('\n');
+  }
   const lines = [`${race.athlete} · ${race.eventLabel} · ${fmt(race.final)}${race.time ? ' · ' + race.time : ''}`];
   for (const r of race.rows) lines.push(`${r.label}  ${fmt(r.cum)}  (${fmt(r.lap)}${r.block != null ? `, 400: ${fmt(r.block)}` : ''})`);
   return lines.join('\n');
@@ -170,4 +178,29 @@ export function relayEstimate(relay, cums, goals = [], nowMs = 0) {
     total += g;
   }
   return Math.round(total);
+}
+
+/**
+ * Per-athlete breakdown of a saved relay. Each block is one leg: the runner, the leg distance and time, and a row per
+ * mark with the split, the time since that runner got the baton (individual) and the time on the relay clock.
+ * Works on races saved before rows carried a leg number by reading it from the label ("2nd · 200m").
+ */
+export function relayBlocks(race) {
+  const blocks = [], byLeg = new Map();
+  let start = 0, prevLeg = -1, prevCum = 0;
+  for (const r of race.rows || []) {
+    const parts = String(r.label).split(' · ');
+    const leg = r.leg != null ? r.leg : Math.max(0, ORD.indexOf(parts[0]));
+    const mark = r.mark != null ? r.mark : (parts[1] || parts[0]).replace(/m$/, '');
+    if (leg !== prevLeg) { start = prevCum; prevLeg = leg; }
+    if (!byLeg.has(leg)) {
+      const info = (race.legs || [])[blocks.length] || {};
+      const b = {leg, name: info.name || '', dist: info.dist || null, ms: info.ms != null ? info.ms : null, rows: []};
+      byLeg.set(leg, b); blocks.push(b);
+    }
+    byLeg.get(leg).rows.push({mark, split: r.lap, indiv: r.cum - start, relay: r.cum});
+    prevCum = r.cum;
+  }
+  for (const b of blocks) if (b.dist == null) { const last = b.rows.at(-1); b.dist = last ? Number(last.mark) || null : null; }
+  return blocks;
 }
