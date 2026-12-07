@@ -291,15 +291,19 @@ export function goalFor(group, athlete, index = group.repIndex) {
 }
 const clockText = seconds => { const t = Math.round(seconds * 10) / 10, m = Math.floor(t / 60), sec = t - m * 60; return `${m}:${Number.isInteger(sec) ? String(sec).padStart(2, '0') : sec.toFixed(1).padStart(4, '0')}`; };
 /** 'clock' gives 1:15; 'sheet' gives 75 under 100 seconds and 6:40 above, the way coaches write them. */
+export function goalNoteFor(group, athlete, index = group.repIndex) {
+  const n = athlete.goalNotes?.[getStep(group, index)?.distance];
+  return n ? String(n) : '';
+}
 export function goalText(seconds, style = 'clock') {
   if (seconds == null) return '';
   const t = Math.round(seconds * 10) / 10;
   return style === 'sheet' && t < 100 ? String(t) : clockText(t);
 }
 export function goalString(group, athlete) {
-  const list = plannedDistances(group).map(d => athlete.goals?.[d]);
+  const ds = plannedDistances(group), list = ds.map(d => athlete.goals?.[d]);
   let last = list.length - 1; while (last >= 0 && typeof list[last] !== 'number') last--;
-  return list.slice(0, last + 1).map(g => typeof g === 'number' ? goalText(g, 'sheet') : '-').join(', ');
+  return list.slice(0, last + 1).map((g, i) => typeof g === 'number' ? goalText(g, 'sheet') + (athlete.goalNotes?.[ds[i]] ? ` (${athlete.goalNotes[ds[i]]})` : '') : '-').join(', ');
 }
 
 /** Display order of a group's list: loose runners in order, with each pack sitting below the runner it is anchored to (pack.after; null = top). */
@@ -532,8 +536,14 @@ export function act(state, action, now = Date.now()) {
     for (const [key, value] of Object.entries(action.goals || {})) {
       const distance = Number(key);
       if (!(distance > 0)) throw new Error('That distance is not valid.');
-      if (value == null || value === '') delete athlete.goals[distance];
-      else { const seconds = typeof value === 'number' ? value : timeSeconds(value); athlete.goals[distance] = number(seconds, NaN, 1, 86400); }
+      athlete.goalNotes ??= {};
+      if (value == null || value === '') { delete athlete.goals[distance]; delete athlete.goalNotes[distance]; }
+      else {
+        const noted = typeof value === 'number' ? {time: value, note: ''} : splitGoalNote(value);
+        const seconds = typeof noted.time === 'number' ? noted.time : timeSeconds(noted.time);
+        athlete.goals[distance] = number(seconds, NaN, 1, 86400);
+        if (noted.note) athlete.goalNotes[distance] = noted.note; else delete athlete.goalNotes[distance];
+      }
     }
     return next;
   }
@@ -585,6 +595,7 @@ export function act(state, action, now = Date.now()) {
       if (!old) continue;
       if (old.pack && updated.packs.some(p => p.id === old.pack)) athlete.pack = old.pack;
       athlete.goals = clone(old.goals || {});
+      athlete.goalNotes = clone(old.goalNotes || {});
       if (sameWorkout) athlete.mods = clone(old.mods || {});
     }
     syncPlannedSkips(updated, updated.records[0]);
@@ -1036,6 +1047,12 @@ export function parsePractice(text) {
   return {groups: out};
 }
 
+/** "1:55 (76)" is a goal of 1:55 with a note, usually the pace per 400, that is shown with the goal. */
+function splitGoalNote(text) {
+  const m = String(text).trim().match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+  return m ? {time: m[1].trim(), note: m[2].trim()} : {time: String(text).trim(), note: ''};
+}
+
 function parseRunner(r) {
   const goals = [], changes = [];
   for (const segment of r.segments) {
@@ -1050,10 +1067,12 @@ function parseRunner(r) {
       }
     } else {
       for (const item of segment.split(',').map(x => x.trim()).filter(Boolean)) {
+        if (item === '-') { goals.push({distance: null, seconds: null, note: ''}); continue; } // placeholder: no goal for this distance
         const m = item.match(/^(\d+(?:\.\d+)?)\s*=\s*(.+)$/);
-        const seconds = timeSeconds(m ? m[2] : item);
+        const noted = splitGoalNote(m ? m[2] : item);
+        const seconds = timeSeconds(noted.time);
         if (!(seconds > 0)) throw lineError(r.lineNo, `“${item}” isn’t a goal time. Use seconds (75) or minutes:seconds (6:40).`);
-        goals.push({distance: m ? Number(m[1]) : null, seconds});
+        goals.push({distance: m ? Number(m[1]) : null, seconds, note: noted.note});
       }
     }
   }
@@ -1065,8 +1084,10 @@ function applyRunner(group, spec) {
   const athlete = group.athletes.find(a => a.name === spec.name), plan = getPlan(group), distinct = plannedDistances(group);
   const positional = spec.goals.filter(g => g.distance == null);
   if (positional.length > distinct.length) throw lineError(spec.lineNo, `${spec.name} has ${positional.length} goal paces but this workout has ${distinct.length} different distance${distinct.length === 1 ? '' : 's'} (${distinct.join(', ')}).`);
-  positional.forEach((g, i) => { athlete.goals[distinct[i]] = g.seconds; });
-  for (const g of spec.goals) if (g.distance != null) athlete.goals[g.distance] = g.seconds;
+  athlete.goalNotes ??= {};
+  const put = (d, g) => { athlete.goals[d] = g.seconds; if (g.note) athlete.goalNotes[d] = g.note; else delete athlete.goalNotes[d]; };
+  positional.forEach((g, i) => { if (g.seconds != null) put(distinct[i], g); });
+  for (const g of spec.goals) if (g.distance != null) put(g.distance, g);
   for (const c of spec.changes) {
     if (c.kind === 'skip-run') {
       if (c.run < 1 || c.run > plan.length) throw lineError(spec.lineNo, `${spec.name}: this workout only has ${plan.length} runs.`);

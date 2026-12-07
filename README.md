@@ -101,3 +101,6 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 ## 9.0
 - Results screen: an "Avg mile" column (mile pace from the reps each runner actually ran, modified distances included) with a small line of averages for each repeated distance.
 - Workout sheet builder: optional Plan MM-DD tab for the app, built from the pasted workout (group, workout lines, runners, goals, and `skip` / `2400 to 1600` changes).
+
+## 9.1
+- Goals can carry a note such as the 400 pace: `Eddie | 1:55 (76)`. It shows with the goal on the runner tile, the Results screen and the Sheet's Goal column. A `-` skips a goal slot (`Eddie | 2:30, -, 70`).
