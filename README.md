@@ -109,3 +109,6 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 - Attendance button (people icon) on the Timer screen: mark each runner Here or Out (with an optional reason). Workout runners are listed first; "Everyone else" lists the rest of the Roster. Out runners are skipped like a planned skip and sit greyed out at the bottom of the list; marking them Here brings them back.
 - Apps Script: new `Attendance` tab (names down, dates across, P/A/S marks, attended / absent / rate). Strava posts from the "Week of" tabs count as present (S). Menu: Terrier Timing > Update attendance from Strava. Re-deploy the script.
 - The finish email and Results tab show absent runners (Abs).
+
+## 9.3
+- Attendance only (New practice menu): a blank practice that opens attendance for the whole Roster, for days with no workout. Attendance is dated for the day it is saved, and a new day starts with a blank form.

@@ -434,12 +434,13 @@ export function act(state, action, now = Date.now()) {
   }
   if (action.type === 'SET_ATTENDANCE') {
     // marks: {name: {status: 'present' | 'absent' | '', reason}}. Absent runners are skipped like a planned skip until marked present.
-    const entries = {...(next.attendance?.entries || {})};
+    const day = action.date || next.attendance?.date || '';
+    const entries = next.attendance?.date === day || !action.date ? {...(next.attendance?.entries || {})} : {};
     for (const [name, m] of Object.entries(action.marks || {})) {
       const status = m?.status === 'present' || m?.status === 'absent' ? m.status : '';
       if (!status) delete entries[name]; else entries[name] = {status, reason: status === 'absent' ? String(m.reason || '').slice(0, 40) : ''};
     }
-    next.attendance = {entries};
+    next.attendance = {entries, date: day};
     for (const g of next.groups) {
       for (const a of g.athletes) {
         const e = entries[a.name];
@@ -1173,10 +1174,11 @@ export function buildSheetPayload(state, groupId) {
 /** Attendance for the day: who the app marked, plus the group each runner is in. Roster names that were not marked are left out. */
 export function buildAttendancePayload(state, roster = []) {
   const created = new Date(state.createdAt), pad = n => String(n).padStart(2, '0');
-  const md = `${pad(created.getMonth() + 1)}-${pad(created.getDate())}`;
+  const day = state.attendance?.date || `${created.getFullYear()}-${pad(created.getMonth() + 1)}-${pad(created.getDate())}`;
+  const md = day.slice(5);
   const where = new Map();
   for (const r of roster) where.set(r.name, r.group || '');
   for (const g of state.groups) for (const a of g.athletes) where.set(a.name, g.name);
   const entries = Object.entries(state.attendance?.entries || {}).map(([name, e]) => ({name, group: where.get(name) || '', status: e.status, reason: e.reason || ''}));
-  return {action: 'attendance', md, date: `${created.getFullYear()}-${md}`, entries};
+  return {action: 'attendance', md, date: day, entries};
 }
