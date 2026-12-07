@@ -116,3 +116,8 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 ## 9.4
 - Attendance screen: search box plus Group and Grade dropdowns. "Everyone here" / "Clear" buttons act only on the runners currently shown, so you can mark a whole grade or group at once.
 - Apps Script unchanged.
+
+## 9.5
+- Sending results no longer times out as easily: the app waits up to 75s (was 30s) and the Apps Script formats the results tab in a few batched calls instead of hundreds.
+- If a send does time out and retries, the finish email is not sent twice.
+- Apps Script changed: paste the new TerrierTiming-AppsScript.txt.
