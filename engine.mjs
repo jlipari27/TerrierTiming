@@ -1097,17 +1097,16 @@ export function buildSheetPayload(state, groupId) {
   return {
     action: 'results', md, date: `${created.getFullYear()}-${md}`, session: state.name,
     group: {key: group.name, name: group.name, color: group.sheetColor || 'blue', workout, complete: !!group.completed,
-      cols: Array.from({length: n}, (_, i) => ({label: group.noDistance && group.mode === 'free' ? `Rep ${i + 1}` : String(getStep(group, i)?.distance ?? group.distance)})),
+      cols: Array.from({length: n}, (_, i) => ({label: group.noDistance && group.mode === 'free' ? `Rep ${i + 1}` : String(getStep(group, i)?.distance ?? group.distance), set: getStep(group, i)?.blockIndex ?? 0})),
       athletes: group.athletes.map(a => ({
         name: a.name, goal: goalString(group, a), pack: (group.packs || []).find(p => p.id === a.pack)?.name ?? '',
         cells: Array.from({length: n}, (_, i) => {
           const rec = group.records.find(r => r.index === i), f = rec?.finishes[a.id], mine = athletePlan(group, a, i), notes = [];
           if (mine.modified && !mine.skip) notes.push(`${Number(mine.distance.toFixed(3))}m`);
-          const splits = splitLaps(rec?.splits?.[a.id]).map(ms => shortTime(ms));
-          if (splits.length) notes.push(`splits ${splits.join(' / ')}`);
+          const sp = splitLaps(rec?.splits?.[a.id]).map(ms => Math.round(ms / 10) / 100);
           if (f?.manual) notes.push('manual entry');
           const skipped = rec?.skipped.includes(a.id);
-          return {s: f ? Math.round(f.ms / 10) / 100 : null, st: f ? 'ok' : skipped ? ((rec.modSkipped || []).includes(a.id) ? 'skip' : 'dns') : recorded.has(i) ? 'missing' : '', note: notes.join(' · ')};
+          return {s: f ? Math.round(f.ms / 10) / 100 : null, st: f ? 'ok' : skipped ? ((rec.modSkipped || []).includes(a.id) ? 'skip' : 'dns') : recorded.has(i) ? 'missing' : '', note: notes.join(' · '), sp};
         }),
       }))},
   };

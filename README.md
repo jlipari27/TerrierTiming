@@ -92,3 +92,8 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 ## 8.5 (picture per race)
 
 - Every race in Results has a Picture button: one card for that race (relay by runner, or an individual's marks). The meet header keeps "All <relay> teams" buttons that draw every team of a relay event in one picture.
+
+## 8.6 (results tab like the workout sheet)
+- The Apps Script now writes each group's results with two rows per athlete (tall times row, thin row for splits / tempo pace / per-distance averages), a gray header, a colored AVG column and a bold line between sets.
+- Sheet times round down to the whole second (reps of 500m or less are plain seconds; longer reps are m:ss). The email keeps the hundredths.
+- The finish email uses the same layout. The app payload now sends `cols[].set` and per-cell `sp` (split seconds) instead of putting splits in the cell note.
