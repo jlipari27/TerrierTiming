@@ -12,7 +12,7 @@ const MAX_PACKS = 8;
 export function athletePlan(group, athlete, index = group.repIndex) {
   const step = getStep(group, index), mod = athlete.mods?.[index] || null;
   const planned = step?.distance ?? group.distance;
-  return {planned, distance: mod?.distance ?? planned, skip: !!mod?.skip, modified: !!(mod && (mod.skip || mod.distance != null && mod.distance !== planned))};
+  return {planned, distance: mod?.distance ?? planned, skip: !!mod?.skip || !!athlete.absent, modified: !!(mod && (mod.skip || mod.distance != null && mod.distance !== planned))};
 }
 
 /** Average mile pace (ms per 1600m) and per-distance averages for one runner, from what they actually ran. */
@@ -36,7 +36,7 @@ export function athleteAverages(group, athlete) {
 /** A fresh rep for this group, with any planned skips already applied. */
 function freshRepFor(group, index) {
   const rep = freshRep(index);
-  for (const athlete of group.athletes) if (athlete.mods?.[index]?.skip) {rep.skipped.push(athlete.id); rep.modSkipped.push(athlete.id);}
+  for (const athlete of group.athletes) if (athlete.mods?.[index]?.skip || athlete.absent) {rep.skipped.push(athlete.id); rep.modSkipped.push(athlete.id);}
   return rep;
 }
 
@@ -45,7 +45,7 @@ function syncPlannedSkips(group, rep) {
   if (rep.closed) return;
   rep.modSkipped ??= [];
   for (const athlete of group.athletes) {
-    const wants = !!athlete.mods?.[rep.index]?.skip, planned = rep.modSkipped.includes(athlete.id);
+    const wants = !!athlete.mods?.[rep.index]?.skip || !!athlete.absent, planned = rep.modSkipped.includes(athlete.id);
     if (wants && !planned && !has(rep.starts, athlete.id) && !has(rep.finishes, athlete.id) && !rep.skipped.includes(athlete.id)) {rep.skipped.push(athlete.id); rep.modSkipped.push(athlete.id);}
     else if (!wants && planned) {rep.skipped = rep.skipped.filter(id => id !== athlete.id); rep.modSkipped = rep.modSkipped.filter(id => id !== athlete.id);}
   }
@@ -431,6 +431,24 @@ export function act(state, action, now = Date.now()) {
   if (action.type === 'SET_PREF') {
     if (!['finishedToBottom', 'showGoals', 'haptics', 'sound', 'keepAwake', 'compactTimer', 'captureComplete', 'autoAssign', 'restCue', 'noteFade'].includes(action.key)) throw new Error('Unknown setting.');
     next.prefs = {...(next.prefs || {}), [action.key]: !!action.value}; return next;
+  }
+  if (action.type === 'SET_ATTENDANCE') {
+    // marks: {name: {status: 'present' | 'absent' | '', reason}}. Absent runners are skipped like a planned skip until marked present.
+    const entries = {...(next.attendance?.entries || {})};
+    for (const [name, m] of Object.entries(action.marks || {})) {
+      const status = m?.status === 'present' || m?.status === 'absent' ? m.status : '';
+      if (!status) delete entries[name]; else entries[name] = {status, reason: status === 'absent' ? String(m.reason || '').slice(0, 40) : ''};
+    }
+    next.attendance = {entries};
+    for (const g of next.groups) {
+      for (const a of g.athletes) {
+        const e = entries[a.name];
+        a.absent = e?.status === 'absent'; a.absentReason = a.absent ? e.reason : '';
+      }
+      const open = g.records[g.records.length - 1];
+      if (open && !g.completed) syncPlannedSkips(g, open);
+    }
+    return next;
   }
   const group = getGroup(next, action.groupId);
   const rep = currentRep(group);
@@ -1136,6 +1154,7 @@ export function buildSheetPayload(state, groupId) {
   return {
     action: 'results', md, date: `${created.getFullYear()}-${md}`, session: state.name,
     group: {key: group.name, name: group.name, color: group.sheetColor || 'blue', workout, complete: !!group.completed,
+      absent: group.athletes.filter(a => a.absent).map(a => ({name: a.name, reason: a.absentReason || ''})),
       cols: Array.from({length: n}, (_, i) => ({label: group.noDistance && group.mode === 'free' ? `Rep ${i + 1}` : String(getStep(group, i)?.distance ?? group.distance), set: getStep(group, i)?.blockIndex ?? 0})),
       athletes: group.athletes.map(a => ({
         name: a.name, goal: goalString(group, a), pack: (group.packs || []).find(p => p.id === a.pack)?.name ?? '',
@@ -1145,8 +1164,19 @@ export function buildSheetPayload(state, groupId) {
           const sp = splitLaps(rec?.splits?.[a.id]).map(ms => Math.round(ms / 10) / 100);
           if (f?.manual) notes.push('manual entry');
           const skipped = rec?.skipped.includes(a.id);
-          return {s: f ? Math.round(f.ms / 10) / 100 : null, st: f ? 'ok' : skipped ? ((rec.modSkipped || []).includes(a.id) ? 'skip' : 'dns') : recorded.has(i) ? 'missing' : '', note: notes.join(' · '), sp};
+          return {s: f ? Math.round(f.ms / 10) / 100 : null, st: f ? 'ok' : skipped ? (a.absent ? 'absent' : (rec.modSkipped || []).includes(a.id) ? 'skip' : 'dns') : recorded.has(i) ? 'missing' : '', note: notes.join(' · '), sp};
         }),
       }))},
   };
+}
+
+/** Attendance for the day: who the app marked, plus the group each runner is in. Roster names that were not marked are left out. */
+export function buildAttendancePayload(state, roster = []) {
+  const created = new Date(state.createdAt), pad = n => String(n).padStart(2, '0');
+  const md = `${pad(created.getMonth() + 1)}-${pad(created.getDate())}`;
+  const where = new Map();
+  for (const r of roster) where.set(r.name, r.group || '');
+  for (const g of state.groups) for (const a of g.athletes) where.set(a.name, g.name);
+  const entries = Object.entries(state.attendance?.entries || {}).map(([name, e]) => ({name, group: where.get(name) || '', status: e.status, reason: e.reason || ''}));
+  return {action: 'attendance', md, date: `${created.getFullYear()}-${md}`, entries};
 }
