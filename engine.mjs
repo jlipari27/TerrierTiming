@@ -15,6 +15,24 @@ export function athletePlan(group, athlete, index = group.repIndex) {
   return {planned, distance: mod?.distance ?? planned, skip: !!mod?.skip, modified: !!(mod && (mod.skip || mod.distance != null && mod.distance !== planned))};
 }
 
+/** Average mile pace (ms per 1600m) and per-distance averages for one runner, from what they actually ran. */
+export function athleteAverages(group, athlete) {
+  if (group.mode === 'free' && group.noDistance) return null;
+  const per = new Map();
+  let ms = 0, meters = 0;
+  for (const rec of group.records) {
+    const f = rec.finishes[athlete.id];
+    if (!f) continue;
+    const d = athletePlan(group, athlete, rec.index).distance;
+    if (!(d > 0)) continue;
+    ms += f.ms; meters += d;
+    const e = per.get(d) || {dist: d, n: 0, ms: 0};
+    e.n += 1; e.ms += f.ms; per.set(d, e);
+  }
+  if (!meters) return null;
+  return {mile: ms / (meters / 1600), byDist: [...per.values()].filter(e => e.n > 1).map(e => ({dist: e.dist, n: e.n, ms: e.ms / e.n}))};
+}
+
 /** A fresh rep for this group, with any planned skips already applied. */
 function freshRepFor(group, index) {
   const rep = freshRep(index);

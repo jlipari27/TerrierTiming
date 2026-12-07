@@ -97,3 +97,7 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 - The Apps Script now writes each group's results with two rows per athlete (tall times row, thin row for splits / tempo pace / per-distance averages), a gray header, a colored AVG column and a bold line between sets.
 - Sheet times round down to the whole second (reps of 500m or less are plain seconds; longer reps are m:ss). The email keeps the hundredths.
 - The finish email uses the same layout. The app payload now sends `cols[].set` and per-cell `sp` (split seconds) instead of putting splits in the cell note.
+
+## 9.0
+- Results screen: an "Avg mile" column (mile pace from the reps each runner actually ran, modified distances included) with a small line of averages for each repeated distance.
+- Workout sheet builder: optional Plan MM-DD tab for the app, built from the pasted workout (group, workout lines, runners, goals, and `skip` / `2400 to 1600` changes).
