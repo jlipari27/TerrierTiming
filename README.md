@@ -112,3 +112,7 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 
 ## 9.3
 - Attendance only (New practice menu): a blank practice that opens attendance for the whole Roster, for days with no workout. Attendance is dated for the day it is saved, and a new day starts with a blank form.
+
+## 9.4
+- Attendance screen: search box plus Group and Grade dropdowns. "Everyone here" / "Clear" buttons act only on the runners currently shown, so you can mark a whole grade or group at once.
+- Apps Script unchanged.
