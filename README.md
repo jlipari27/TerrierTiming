@@ -88,3 +88,7 @@ Goals are one per distinct distance in order of first appearance. Changes: `2000
 - Results: a relay now lists each runner with their leg time and a table of Mark, Split, Indiv. (time since they got the baton) and Relay (time on the relay clock). Copy gives the same layout as text.
 - Results: a "Picture" button on each meet draws a shareable image of a relay event's teams (navy and red card layout) and shares or saves it.
 - Sheet and email: relay races are written to the Sheet by runner, and the email uses the same card style with a PDF copy attached. Requires the updated Apps Script (see TerrierTiming-MeetAddon.txt).
+
+## 8.5 (picture per race)
+
+- Every race in Results has a Picture button: one card for that race (relay by runner, or an individual's marks). The meet header keeps "All <relay> teams" buttons that draw every team of a relay event in one picture.
